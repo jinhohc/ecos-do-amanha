@@ -1,0 +1,13 @@
+# Godot — cache local de importação (regenerado pelo editor)
+godot/.godot/
+godot/.import/
+*.import.bak
+
+# Builds
+godot/builds/
+*.apk
+*.pck
+
+# Sistema
+.DS_Store
+Thumbs.db

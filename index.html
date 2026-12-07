@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07040E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<link rel="icon" href="data:,">
+<title>ECOS DO AMANHÃ — Herdeiros da Maré · Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Sora:wght@400;600;700;800&family=VT323&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Sora:wght@400;600;700;800&family=VT323&display=swap" rel="stylesheet"></noscript>
+<style>
+:root{
+  --bg:#07040E; --panel:#130C24; --panel2:#1B1233; --line:#2C1E52;
+  --gold:#F2C14E; --gold2:#FFE1A1; --vio:#8B5CF6; --vio2:#C4B5FD;
+  --txt:#F5F2FF; --mut:#B3A8D9; --red:#F87171; --grn:#4ADE80;
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1100px 500px at 50% -120px,#241145 0%,var(--bg) 55%);color:var(--txt);font-family:"Sora",system-ui,sans-serif;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;min-height:44px;color:inherit}
+h1,h2,h3,h4,p{margin:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;position:sticky;top:0;z-index:40;background:rgba(7,4,14,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-family:"Unbounded";font-weight:900;font-size:21px;letter-spacing:.02em;line-height:1}
+.logo b{color:var(--gold);font-weight:900}
+.logo small{display:block;font-family:"Sora";font-weight:700;font-size:9.5px;letter-spacing:.3em;color:var(--vio2);margin-top:5px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #3A2A6B;background:var(--panel2);border-radius:999px;padding:9px 15px;font-weight:700;font-size:12.5px;letter-spacing:.02em;transition:transform .12s,border-color .12s}
+.btn:hover{border-color:var(--gold)}
+.btn:active{transform:scale(.96)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#17102A}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 34px}
+.strip{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:2px 2px 12px;white-space:nowrap;overflow:hidden}
+.screen{display:none}
+.screen.active{display:block;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ---------- INTRO ---------- */
+.cover{display:grid;grid-template-columns:1.2fr .8fr;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.cover-art{position:relative;min-height:380px;background:#000}
+.cover-art .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.cover-art .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,4,14,.18) 40%,rgba(7,4,14,.88))}
+.cover-art .hero-sprite{position:absolute;right:6px;bottom:0;height:64%;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+.cover-art .ed{position:absolute;top:14px;left:14px;background:var(--gold);color:#17102A;font-weight:800;font-size:11px;letter-spacing:.14em;padding:6px 11px;border-radius:6px}
+.cover-art h2{position:absolute;left:18px;bottom:74px;font-family:"Unbounded";font-weight:900;font-size:clamp(30px,4.6vw,46px);line-height:1.04;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+.cover-art h2 span{color:var(--gold)}
+.bubble{position:absolute;left:14px;right:14px;bottom:12px;background:#FBF7EA;color:#1C1430;border-radius:14px;padding:11px 14px;font-size:13.5px;font-weight:600;line-height:1.45;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.cover-text{padding:24px 22px;display:flex;flex-direction:column}
+.cover-text .kick{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
+.cover-text h3{font-family:"Unbounded";font-weight:700;font-size:24px;line-height:1.2;margin:10px 0 12px}
+.cover-text p{color:#D9D2F2;line-height:1.65;font-size:14.5px}
+.panel-nav{display:flex;align-items:center;gap:10px;margin-top:16px}
+.panel-nav .pnum{color:var(--mut);font-size:12.5px;font-weight:700;letter-spacing:.08em}
+.bigbtn{margin-top:auto;padding-top:22px}
+.bigbtn button{width:100%;background:var(--gold);color:#17102A;border:none;border-radius:14px;padding:16px 18px;font-family:"Unbounded";font-weight:700;font-size:15px;letter-spacing:.03em;box-shadow:0 12px 30px rgba(242,193,78,.25);transition:transform .12s}
+.bigbtn button:active{transform:scale(.98)}
+.hint{margin-top:14px;color:var(--mut);font-size:12.5px;line-height:1.55}
+/* ---------- SELECT ---------- */
+.sec-title{font-family:"Unbounded";font-weight:800;font-size:clamp(24px,3.6vw,36px);margin:20px 0 4px}
+.sec-sub{color:var(--mut);font-size:14px}
+.char-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.char-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1.5px solid var(--line);border-radius:16px;padding:12px 12px 14px;text-align:left;transition:transform .15s,border-color .15s,box-shadow .15s}
+.char-card:hover{transform:translateY(-3px)}
+.char-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 16px 34px rgba(0,0,0,.45)}
+.char-stage{height:178px;border-radius:12px;background:radial-gradient(ellipse 90% 65% at 50% 88%,rgba(242,193,78,.22),transparent 60%),linear-gradient(180deg,#241445,#0D0720);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.char-stage img{height:94%;max-width:96%;object-fit:contain;filter:drop-shadow(0 10px 12px rgba(0,0,0,.5))}
+.char-card h4{font-family:"Unbounded";font-weight:700;font-size:16.5px;margin:12px 0 2px}
+.char-card .role{color:var(--gold);font-weight:800;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+.char-card .desc{font-size:12.5px;line-height:1.5;color:#CFC7EC;margin:8px 0 10px;min-height:56px}
+.stat{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--mut);margin-top:5px}
+.stat .tr{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.stat .fl{height:100%;border-radius:3px;background:var(--vio)}
+.stat.hp .fl{background:var(--grn)} .stat.esp .fl{background:var(--gold)}
+.spec{margin-top:10px;font-size:11px;color:var(--gold2);font-weight:700;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.box h3{font-family:"Unbounded";font-weight:700;font-size:15.5px;margin-bottom:10px}
+.box p,.box li{color:#D5CEF0;line-height:1.65;font-size:13.5px}
+.box ul{margin:0;padding-left:18px}
+.kbd{background:#F5F2FF;color:#17102A;padding:1px 7px;border-radius:5px;font-weight:800;font-size:11.5px}
+/* ---------- GAME ---------- */
+.stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 30px 70px rgba(0,0,0,.6);aspect-ratio:16/9;user-select:none;touch-action:none}
+.stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%}
+.stage .vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%,transparent 55%,rgba(3,1,8,.5));pointer-events:none;z-index:5}
+.stage .floor{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,transparent,rgba(5,2,12,.38));pointer-events:none;z-index:4}
+.stage.shake{animation:shk .4s ease}
+@keyframes shk{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(255,225,161,.85),rgba(242,193,78,.25) 45%,transparent 70%);opacity:0;pointer-events:none;z-index:60}
+.flash.on{animation:fls .45s ease}
+@keyframes fls{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+.hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:50;pointer-events:none}
+.hud-l{display:flex;align-items:center;gap:10px;background:rgba(6,3,14,.55);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 14px 5px 5px;backdrop-filter:blur(6px)}
+.hud-l img{width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);object-fit:cover;background:#241445}
+.hud-name{font-family:"Unbounded";font-weight:700;font-size:12.5px;letter-spacing:.05em;line-height:1;margin-bottom:5px}
+.bars{width:158px}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;transition:width .18s ease}
+.bar.hp i{background:linear-gradient(90deg,#22C55E,#A3E635)}
+.bar.mp{height:4px;margin-top:4px}.bar.mp i{background:var(--vio2)}
+.bar.sp{height:4px;margin-top:4px}.bar.sp i{background:var(--gold)}
+.bar.sp.ready i{animation:sppulse .7s ease-in-out infinite alternate}
+@keyframes sppulse{from{filter:brightness(1)}to{filter:brightness(1.9)}}
+.hud-r{text-align:right;background:rgba(6,3,14,.55);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:7px 12px;backdrop-filter:blur(6px)}
+.hud-r .stg{font-size:10px;font-weight:800;letter-spacing:.16em;color:var(--vio2);text-transform:uppercase}
+.hud-r .score{font-family:"Unbounded";font-weight:700;font-size:14px;color:var(--gold);margin-top:2px}
+.pips{display:flex;gap:5px;justify-content:flex-end;margin-top:5px}
+.pips i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}
+.pips i.on{background:var(--gold)}
+.banner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:55;pointer-events:none;opacity:0;transition:opacity .25s}
+.banner.show{opacity:1}
+.banner .b1{font-family:"Unbounded";font-weight:900;font-size:clamp(26px,5.4vw,44px);color:var(--gold);text-shadow:0 6px 30px rgba(0,0,0,.85);letter-spacing:.03em;text-align:center}
+.banner .b2{margin-top:6px;font-weight:700;font-size:clamp(12px,2vw,15px);color:#FFF;text-shadow:0 2px 12px rgba(0,0,0,.9);letter-spacing:.14em;text-transform:uppercase}
+.goverlay{position:absolute;inset:0;background:rgba(4,2,10,.74);z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+.goverlay.open{display:flex}
+.goverlay h3{font-family:"Unbounded";font-weight:900;font-size:clamp(24px,4.5vw,38px);color:var(--gold)}
+.goverlay p{color:#E7E2FA;font-size:14.5px;max-width:420px;line-height:1.55}
+.ent{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;will-change:left,top}
+.ent .sh{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);width:72%;height:12px;border-radius:50%;background:rgba(0,0,0,.5);filter:blur(5px)}
+.ent img{display:block;height:100%;width:auto;margin:0 auto;filter:drop-shadow(0 12px 12px rgba(0,0,0,.45));animation:bob 1.7s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.ent.walk img{animation-duration:.55s}
+.ent.lunge img{animation:lunge .18s ease}
+@keyframes lunge{40%{transform:translateX(20px) translateY(-3px)}}
+.ent.hit img{filter:brightness(2.4) saturate(.3) drop-shadow(0 12px 12px rgba(0,0,0,.45))}
+.ent.fly img{animation:hover 1.5s ease-in-out infinite}
+@keyframes hover{0%,100%{transform:translateY(-16px)}50%{transform:translateY(-30px)}}
+.ent.die img{animation:fall .5s ease forwards}
+@keyframes fall{to{transform:translateY(16px) rotate(72deg);opacity:0}}
+.ent .guard{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:86%;height:82%;border:3px solid #7DD3FC;border-radius:50%;background:rgba(125,211,252,.14);display:none}
+.ent.blocking .guard{display:block}
+.ehp{position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:56px;height:5px;border-radius:3px;background:rgba(0,0,0,.6);overflow:hidden;display:none}
+.ehp i{display:block;height:100%;background:var(--red)}
+.etag{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-family:"Unbounded";font-weight:700;font-size:10.5px;letter-spacing:.1em;color:#FCA5A5;text-shadow:0 2px 8px #000;white-space:nowrap}
+.proj{position:absolute;width:24px;height:24px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:45}
+.pt{position:absolute;width:7px;height:7px;border-radius:2px;pointer-events:none;z-index:46}
+.pop{position:absolute;transform:translate(-50%,-100%);font-family:"Unbounded";font-weight:700;font-size:14px;color:var(--gold2);text-shadow:0 2px 10px #000;pointer-events:none;z-index:58;animation:pop .8s ease forwards}
+@keyframes pop{to{transform:translate(-50%,-260%);opacity:0}}
+.controls{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:14px 4px 4px}
+.dpad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:5px}
+.dpad button{border:1.5px solid var(--line);background:var(--panel2);color:#fff;border-radius:14px;font-size:16px;font-weight:900;min-height:52px}
+.dpad button:active{background:var(--gold);color:#17102A}
+.ctl-mid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.actions{display:grid;grid-template-columns:72px 72px;gap:9px}
+.abtn{width:72px;height:72px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:#fff;font-family:"Unbounded";font-weight:700;font-size:10.5px;letter-spacing:.04em}
+.abtn small{display:block;font-family:"Sora";font-weight:800;font-size:8.5px;color:var(--mut);letter-spacing:.14em;margin-bottom:2px}
+.abtn:active{transform:scale(.93)}
+.a-atk{border-color:#B3452F;background:#2A1210}.a-blk{border-color:#3B6EA5;background:#0E1B2E}.a-mag{border-color:var(--vio);background:#1D1038}.a-spe{border-color:var(--gold);background:var(--gold);color:#17102A}.a-spe small{color:#6B5510}
+.gamemsg{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:12px 14px;line-height:1.55;font-size:13.5px;color:#DCD5F5}
+/* ---------- END ---------- */
+.end-scene{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line);min-height:430px;background:#05030C;display:grid;grid-template-columns:1fr 1fr}
+.end-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.34}
+.end-villain{position:relative;display:flex;align-items:flex-end;justify-content:center}
+.end-villain img{height:92%;max-height:480px;filter:brightness(.62) contrast(1.12) drop-shadow(0 0 44px rgba(139,92,246,.5))}
+.end-text{position:relative;padding:28px 26px;display:flex;flex-direction:column;justify-content:center}
+.end-text .kick{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.24em;text-transform:uppercase}
+.end-text h3{font-family:"Unbounded";font-weight:800;font-size:clamp(22px,3.4vw,32px);line-height:1.18;margin:12px 0 14px}
+.end-text .quote{background:#FBF7EA;color:#1C1430;border-radius:14px;padding:13px 16px;font-weight:600;line-height:1.5;font-size:14.5px;margin-bottom:14px}
+.end-text p{color:#D9D2F2;line-height:1.65;font-size:14px;margin-bottom:12px}
+.end-btns{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.end-btns button{border-radius:12px;padding:14px;font-family:"Unbounded";font-weight:700;font-size:13.5px;border:1.5px solid var(--line);background:var(--panel2);color:#fff}
+.end-btns button:first-child{background:var(--gold);color:#17102A;border-color:var(--gold)}
+/* ---------- MODAL / TOAST ---------- */
+.modal{position:fixed;inset:0;background:rgba(2,1,6,.9);z-index:90;display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.modal.open{display:flex}
+.modal-card{background:var(--panel);border:1.5px solid var(--gold);border-radius:16px;max-width:860px;width:100%;padding:22px;max-height:92vh;overflow:auto;white-space:pre-wrap;line-height:1.65;font-size:14px;color:#EDE9FE}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.modal-head b{font-family:"Unbounded";font-size:16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#FBF7EA;color:#17102A;padding:11px 18px;font-weight:800;font-size:13.5px;border-radius:999px;box-shadow:0 14px 34px rgba(0,0,0,.5);z-index:99;display:none;max-width:92vw;text-align:center}
+/* ---------- P0: HUD pixel, chefe, itens, joystick ---------- */
+.hud-name{font-family:"VT323",monospace;font-size:20px;letter-spacing:.06em}
+.hud-r .score{font-family:"VT323",monospace;font-size:22px}
+.hud-r .stg{font-family:"VT323",monospace;font-size:15px;letter-spacing:.1em}
+.banner .b2{font-family:"VT323",monospace;font-size:21px;letter-spacing:.12em}
+.bar.hp.low i{background:linear-gradient(90deg,#DC2626,#F87171);animation:sppulse .45s ease-in-out infinite alternate}
+.bossbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(430px,54%);z-index:50;display:none;text-align:center;pointer-events:none}
+.bossbar.open{display:block}
+.bossbar .bname{font-family:"VT323",monospace;font-size:20px;color:#FCA5A5;text-shadow:0 2px 6px #000,2px 2px 0 #17102A;letter-spacing:.12em}
+.bossbar .btrack{height:10px;border:1.5px solid #FCA5A5;border-radius:6px;background:rgba(0,0,0,.6);overflow:hidden;margin-top:2px}
+.bossbar .btrack i{display:block;height:100%;background:linear-gradient(90deg,#DC2626,#F87171);transition:width .2s ease}
+.wchip{display:none;font-family:"VT323",monospace;font-size:17px;color:var(--gold2);margin-top:3px;letter-spacing:.06em}
+.wchip.on{display:block}
+.pop.pow{font-family:"VT323",monospace;font-size:34px;color:#FFF;text-shadow:2px 2px 0 #17102A,-2px -2px 0 #17102A,2px -2px 0 #17102A,-2px 2px 0 #17102A,0 4px 14px rgba(0,0,0,.65)}
+.prop{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+.prop.crate{width:52px;height:46px;border-radius:6px;border:2px solid #4A2F16;background:linear-gradient(45deg,transparent 46%,rgba(0,0,0,.35) 47%,rgba(0,0,0,.35) 53%,transparent 54%),linear-gradient(-45deg,transparent 46%,rgba(0,0,0,.35) 47%,rgba(0,0,0,.35) 53%,transparent 54%),linear-gradient(180deg,#9A6B3F,#6E4A26);box-shadow:0 8px 14px rgba(0,0,0,.4)}
+.prop.barrel{width:40px;height:52px;border-radius:9px;border:2px solid #450A0A;background:linear-gradient(90deg,#7F1D1D,#DC2626 30%,#991B1B 70%,#7F1D1D);box-shadow:0 8px 14px rgba(0,0,0,.4)}
+.prop.barrel::after{content:"";position:absolute;left:0;right:0;top:13px;height:5px;background:rgba(0,0,0,.45)}
+.item{position:absolute;width:30px;height:30px;border-radius:50%;transform:translate(-50%,-100%);display:flex;align-items:center;justify-content:center;font-family:"VT323",monospace;font-size:21px;color:#fff;animation:bob 1s ease-in-out infinite;pointer-events:none}
+.item.food{background:radial-gradient(circle,#4ADE80,#166534);box-shadow:0 0 18px rgba(74,222,128,.85)}
+.item.weapon{background:radial-gradient(circle,#FFE1A1,#B45309);box-shadow:0 0 18px rgba(242,193,78,.9);color:#17102A}
+.ent.tele img{filter:brightness(2) saturate(.35) drop-shadow(0 0 20px rgba(248,113,113,.9))}
+.ent.grabbed img{animation:wig .12s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.wep{position:absolute;right:-4px;top:40%;width:36px;height:8px;border-radius:4px;background:linear-gradient(90deg,#D97706,#78350F);transform:rotate(-32deg);display:none;box-shadow:0 2px 6px rgba(0,0,0,.55);z-index:3}
+.joy{width:118px;height:118px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle at 50% 42%,#241445,#120B24 72%);position:relative;touch-action:none;flex:none}
+.joy-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#3B2566,#1B1233);border:2px solid var(--gold);transform:translate(-50%,-50%);box-shadow:0 8px 18px rgba(0,0,0,.5)}
+.trocar-btn{grid-column:1/-1;border:2px solid var(--gold);background:rgba(242,193,78,.1);color:var(--gold2);border-radius:999px;padding:11px;font-family:"Unbounded";font-weight:700;font-size:11.5px;letter-spacing:.05em;min-height:44px}
+.trocar-btn:active{transform:scale(.96)}
+.diffrow,.dupla{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.diffrow .lbl,.dupla .lbl{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--mut);text-transform:uppercase}
+.pill2{border:1.5px solid var(--line);background:var(--panel2);border-radius:999px;padding:9px 16px;font-weight:800;font-size:12.5px;color:#fff}
+.pill2.sel{border-color:var(--gold);background:var(--gold);color:#17102A}
+.dupla .face{width:46px;height:46px;border-radius:50%;padding:0;overflow:hidden;border:2.5px solid var(--line);background:#241445;min-height:46px}
+.dupla .face img{width:100%;height:100%;object-fit:cover;display:block}
+.dupla .face.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,193,78,.35)}
+.modeRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.modeRow button{padding:16px 14px;border-radius:14px;font-family:"Unbounded";font-weight:700;font-size:14.5px;border:1.5px solid var(--line);background:var(--panel2);color:#fff}
+.modeRow button.gold{background:var(--gold);color:#17102A;border-color:var(--gold);box-shadow:0 12px 30px rgba(242,193,78,.22)}
+.modeRow button small{display:block;font-family:"Sora";font-weight:700;font-size:11px;opacity:.75;margin-top:4px;letter-spacing:.02em}
+.end-stats{font-family:"VT323",monospace;font-size:19px;color:var(--gold2);letter-spacing:.05em;margin-bottom:12px}
+@media(max-width:820px){
+  .cover{grid-template-columns:1fr}.cover-art{min-height:320px}
+  .char-grid{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}
+  .end-scene{grid-template-columns:1fr}.end-villain img{max-height:330px}
+  .bars{width:104px}.hud-name{font-size:11px}
+  .controls{grid-template-columns:auto auto;justify-content:space-between}
+  .ctl-mid{order:3;grid-column:1/-1;justify-content:flex-start}
+  .dpad{grid-template-columns:47px 47px 47px;grid-template-rows:47px 47px}.dpad button{min-height:47px}
+  .logo{font-size:17px}.strip span:last-child{display:none}
+}
+/* ===== FIX PACK — proporção, paisagem, animação, cinema, investidor ===== */
+.volwrap{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.volwrap input[type=range]{width:92px;accent-color:var(--gold);min-height:44px;cursor:pointer}
+.strip{flex-wrap:wrap;white-space:normal;row-gap:4px}
+.cover-art h2{z-index:3}.cover-art .hero-sprite{z-index:2}.bubble{z-index:4}
+/* sprites: caixa única para todos — fim da desproporção */
+.ent{aspect-ratio:4/5}
+.ent img{width:100%;height:100%;object-fit:contain;object-position:bottom center}
+.ent .flip{height:100%}
+.ent .flip img{width:100%;height:100%}
+/* ciclo de animação de verdade: andar, respirar, golpear */
+@keyframes walkCycle{0%,100%{transform:translateY(0) rotate(-2.2deg)}25%{transform:translateY(-7px) rotate(2.2deg)}50%{transform:translateY(0) rotate(2.6deg)}75%{transform:translateY(-7px) rotate(-2.2deg)}}
+.ent.walk img{animation:walkCycle .38s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-3px) scaleY(1.018)}}
+.ent:not(.walk):not(.fly):not(.die):not(.lunge):not(.atkp):not(.grabbed) img{animation:breathe 1.9s ease-in-out infinite}
+@keyframes punchA{0%{transform:translateX(0)}35%{transform:translateX(26px) rotate(3deg)}100%{transform:translateX(0)}}
+.ent.atkp img{animation:punchA .18s ease}
+/* modo jogo: tela cheia, sem cara de site */
+body.playing{overflow:hidden}
+body.playing .topbar,body.playing .strip,body.playing #infoGrid{display:none}
+body.playing .wrap{max-width:none;padding:0}
+body.playing .stage{border-radius:0;border:none;height:100dvh;aspect-ratio:auto}
+body.playing .controls{position:fixed;left:0;right:0;bottom:0;z-index:80;padding:26px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,rgba(4,2,10,.9) 42%)}
+body.playing .gamemsg{display:none}
+.rotate-hint{position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:64;display:none;flex-direction:column;align-items:center;gap:2px;background:rgba(4,2,10,.85);border:1.5px solid var(--gold);border-radius:12px;padding:10px 18px;font-family:"Unbounded";font-weight:700;font-size:13px;color:var(--gold);letter-spacing:.06em;text-align:center;pointer-events:none}
+.rotate-hint span{font-family:"Sora";font-weight:600;font-size:11px;color:#E7E2FA;letter-spacing:.02em}
+@media (orientation:portrait){body.playing .rotate-hint{display:flex}}
+/* abertura animada (cinema) */
+.cine{position:fixed;inset:0;background:#000;z-index:120;display:none;flex-direction:column}
+.cine.open{display:flex}
+.cine-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#000;color:var(--vio2);font-family:"VT323",monospace;font-size:18px;letter-spacing:.14em}
+.cine-frame{position:relative;flex:1;overflow:hidden;background:#05030C}
+.cine-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cine-bg.anim{animation:kenburns 9s ease forwards}
+@keyframes kenburns{from{transform:scale(1.02) translateX(1.5%)}to{transform:scale(1.16) translateX(-2.5%)}}
+.cine-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,1,8,.42),transparent 34%,transparent 55%,rgba(3,1,8,.78));pointer-events:none}
+.cine-chars{position:absolute;left:0;right:0;bottom:15%;height:50%;display:flex;justify-content:center;align-items:flex-end;gap:2.5%;pointer-events:none}
+.cine-chars img{height:100%;max-width:30%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 16px 16px rgba(0,0,0,.6));animation:charIn .8s ease both}
+.cine-chars img:nth-child(2){animation-delay:.15s}.cine-chars img:nth-child(3){animation-delay:.3s}.cine-chars img:nth-child(4){animation-delay:.45s}
+@keyframes charIn{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}
+.cine-title{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(700px 340px at 50% 42%,rgba(139,92,246,.28),rgba(3,1,8,.88) 70%)}
+.cine-title.show{display:flex}
+.cine-title .ct1{font-family:"Unbounded";font-weight:900;font-size:clamp(30px,6.4vw,58px);color:#fff;line-height:1.05;text-shadow:0 6px 34px rgba(0,0,0,.8)}
+.cine-title .ct1 b{color:var(--gold)}
+.cine-title .ct2{margin-top:10px;font-weight:800;letter-spacing:.34em;font-size:clamp(11px,2vw,15px);color:var(--vio2)}
+.cine-title .ct3{margin-top:20px;color:#D9D2F2;font-size:14px}
+.cine-cap{position:absolute;left:50%;transform:translateX(-50%);bottom:4.5%;width:min(880px,93%);background:rgba(4,2,10,.86);border:1px solid var(--line);border-radius:12px;padding:13px 18px;text-align:center;font-size:clamp(13.5px,2.3vw,18.5px);line-height:1.55;color:#F5F2FF}
+.cine-prog{height:4px;background:rgba(255,255,255,.14)}
+.cine-prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .5s ease}
+/* vídeo de introdução (antes dos quadrinhos) */
+.vidintro{position:fixed;inset:0;background:#000;z-index:130;display:none;flex-direction:column}
+.vidintro.open{display:flex}
+.vidintro video{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+.vid-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#000;color:var(--vio2);font-family:"VT323",monospace;font-size:18px;letter-spacing:.14em}
+.vid-bar .vid-btns{display:flex;gap:8px}
+.bigbtn .cine-btn{margin-top:9px;background:var(--panel2);color:var(--txt);border:1.5px solid var(--vio);box-shadow:none;font-size:13.5px}
+@media(max-width:640px){
+  .topbar{flex-wrap:wrap;padding:10px 12px}
+  .logo{font-size:16px}
+  .top-actions{width:100%}
+  .top-actions .btn{flex:1;padding:8px 6px;font-size:11.5px;white-space:nowrap}
+  .cover-art{min-height:300px}
+  .cover-art h2{font-size:29px;bottom:104px;max-width:62%}
+  .cover-art .hero-sprite{height:54%}
+  .strip{font-size:9.5px;letter-spacing:.12em}
+}
+@media (prefers-reduced-motion: reduce){.ent img{animation:none}.screen.active{animation:none}.cine-bg.anim{animation:none}.cine-chars img{animation:none}}
+/* ===== SELEÇÃO ESTILO ARCADE (CotA) — retrato grande + grade + 1 confirmação ===== */
+.sel-head{display:flex;align-items:center;gap:12px;margin:14px 0 12px}
+.sel-p1{background:#2563EB;color:#fff;font-family:"Unbounded";font-weight:900;font-size:13px;padding:7px 12px;border-radius:8px;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 8px 20px rgba(37,99,235,.35)}
+.sel-title{font-family:"Unbounded";font-weight:900;font-size:clamp(20px,3.4vw,32px);letter-spacing:.02em;flex:1;text-align:center}
+.sel-title b{color:var(--gold)}
+.sel-timer{font-family:"VT323",monospace;font-size:34px;color:var(--gold);background:rgba(6,3,14,.6);border:1.5px solid var(--line);border-radius:10px;padding:2px 14px;min-width:64px;text-align:center;line-height:1.1}
+.sel-timer.urgent{color:#F87171;border-color:#F87171;animation:sppulse .4s ease-in-out infinite alternate}
+.sel-layout{display:grid;grid-template-columns:minmax(300px,5fr) 7fr;gap:14px}
+.sel-preview{background:linear-gradient(180deg,#1E1440,#0D0720);border:1.5px solid var(--line);border-radius:18px;padding:16px 16px 14px;position:relative;overflow:hidden}
+.sel-preview::before{content:"";position:absolute;inset:auto -20% -30% -20%;height:60%;background:radial-gradient(ellipse 60% 80% at 50% 100%,rgba(242,193,78,.20),transparent 70%);pointer-events:none}
+.sel-preview.lockflash{animation:lockfl .5s ease}
+@keyframes lockfl{0%{box-shadow:0 0 0 0 rgba(242,193,78,.0)}35%{box-shadow:0 0 0 3px var(--gold),0 0 44px rgba(242,193,78,.5)}100%{box-shadow:0 0 0 0 rgba(242,193,78,0)}}
+.sel-spritebox{height:250px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.sel-spritebox img{height:100%;max-width:92%;object-fit:contain;filter:drop-shadow(0 14px 14px rgba(0,0,0,.55));animation:breathe 1.9s ease-in-out infinite}
+.sel-ready{position:absolute;top:10px;right:12px;font-family:"Unbounded";font-weight:900;font-size:12px;color:#17102A;background:var(--gold);border-radius:6px;padding:5px 10px;letter-spacing:.08em;display:none}
+.sel-ready.on{display:block}
+.sel-name{font-family:"Unbounded";font-weight:900;font-size:clamp(26px,3.4vw,36px);line-height:1;margin-top:8px;position:relative}
+.sel-name small{font-size:15px;color:var(--vio2);font-weight:700}
+.sel-role{color:var(--gold);font-weight:800;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;margin-top:5px;position:relative}
+.sel-stats{margin-top:13px;position:relative;display:grid;gap:7px}
+.srow{display:flex;align-items:center;gap:9px;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--mut)}
+.srow .slbl{width:58px}
+.srow .segs{display:flex;gap:3px;flex:1}
+.srow .segs i{flex:1;height:9px;border-radius:2px;background:rgba(255,255,255,.13)}
+.srow .segs i.on{background:var(--vio)}
+.srow.hp .segs i.on{background:var(--grn)} .srow.rng .segs i.on{background:var(--gold)}
+.sel-special{margin-top:13px;position:relative;font-family:"VT323",monospace;font-size:20px;color:var(--gold2);letter-spacing:.05em}
+.sel-special b{color:#fff}
+.sel-quote{margin-top:4px;position:relative;color:#D9D2F2;font-size:13px;font-style:italic}
+.sel-right{display:flex;flex-direction:column;gap:12px}
+#charGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+.tile{position:relative;border:2px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);padding:0;text-align:left;min-height:0;transition:transform .12s,border-color .12s,box-shadow .12s}
+.tile img{width:100%;height:158px;object-fit:cover;object-position:center 22%;display:block}
+.tile .tname{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,transparent,rgba(5,2,12,.92) 45%);padding:20px 12px 9px;font-family:"Unbounded";font-weight:800;font-size:16px;letter-spacing:.03em;display:flex;justify-content:space-between;align-items:flex-end}
+.tile .tname small{font-family:"Sora";font-weight:800;font-size:9.5px;color:var(--gold);letter-spacing:.14em}
+.tile .p1badge{position:absolute;top:8px;left:8px;background:#2563EB;color:#fff;font-family:"Unbounded";font-weight:900;font-size:11px;padding:4px 9px;border-radius:6px;display:none}
+.tile.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 14px 30px rgba(0,0,0,.5);transform:translateY(-2px)}
+.tile.selected .p1badge{display:block}
+.tile:active{transform:scale(.98)}
+.sel-minirow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.sel-lbl{font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--mut);text-transform:uppercase}
+.sel-partner-name{font-family:"Unbounded";font-weight:700;font-size:13px;color:var(--gold2)}
+.modeRow{grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.modeRow button{text-align:left;padding:18px;position:relative}
+.modeRow button .mic{font-size:26px;display:block;margin-bottom:8px}
+.modeRow button .mt{font-family:"Unbounded";font-weight:900;font-size:19px;letter-spacing:.02em;display:block}
+.modeRow button small{font-size:12px;line-height:1.45}
+.modeRow button .mgo{position:absolute;top:16px;right:16px;font-family:"VT323",monospace;font-size:19px;opacity:.85}
+.modeRow button.arc{border-color:#3A2A6B}
+.howto{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.howto summary{cursor:pointer;font-family:"Unbounded";font-weight:700;font-size:13.5px;padding:15px 0;list-style:none}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary::after{content:" +";color:var(--gold)}
+.howto[open ] summary::after{content:" −"}
+.howto .howto-body{padding:0 0 16px;color:#D5CEF0;line-height:1.65;font-size:13.5px}
+.howto .howto-body ul{margin:0 0 10px;padding-left:18px}
+/* ===== VERSUS / CARREGAMENTO — a fase nunca "trava": ela carrega na tela ===== */
+.vs{position:fixed;inset:0;background:radial-gradient(900px 500px at 50% 30%,#241145,#05030C 70%);z-index:125;display:none;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center}
+.vs.open{display:flex}
+.vs-top{font-family:"VT323",monospace;font-size:21px;letter-spacing:.22em;color:var(--vio2)}
+.vs-main{display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,44px);margin-top:14px;width:min(860px,100%)}
+.vs-side{flex:1;max-width:300px}
+.vs-side .vs-imgbox{height:min(300px,38vh);display:flex;align-items:flex-end;justify-content:center}
+.vs-side img{height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 16px 18px rgba(0,0,0,.6));animation:charIn .55s ease both}
+.vs-side.foe img{transform:scaleX(-1);animation-name:charInF}
+@keyframes charInF{from{transform:translateY(46px) scaleX(-1);opacity:0}to{transform:scaleX(-1);opacity:1}}
+.vs-side .vs-name{font-family:"Unbounded";font-weight:900;font-size:clamp(17px,3vw,26px);margin-top:10px}
+.vs-side .vs-sub{color:var(--gold);font-weight:800;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;margin-top:4px}
+.vs-badge{font-family:"Unbounded";font-weight:900;font-size:clamp(30px,6vw,54px);color:var(--gold);text-shadow:0 0 34px rgba(242,193,78,.55);flex:none}
+.vs-stage{margin-top:20px;font-family:"Unbounded";font-weight:800;font-size:clamp(15px,2.6vw,21px);letter-spacing:.06em}
+.vs-load{width:min(430px,86vw);height:10px;border:1.5px solid var(--gold);border-radius:6px;margin-top:14px;overflow:hidden;background:rgba(0,0,0,.5)}
+.vs-load i{display:block;height:100%;width:4%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .3s ease}
+.vs-loadtxt{margin-top:9px;font-family:"VT323",monospace;font-size:19px;color:var(--gold2);letter-spacing:.14em}
+/* apresentação enxuta: bastidores recolhidos */
+.moreinfo{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 18px}
+.moreinfo>summary{cursor:pointer;font-family:"Unbounded";font-weight:700;font-size:14px;padding:17px 0;list-style:none}
+.moreinfo>summary::-webkit-details-marker{display:none}
+.moreinfo>summary::after{content:" +";color:var(--gold)}
+.moreinfo[open ]>summary::after{content:" −"}
+.moreinfo .grid2{margin:0 0 18px}
+.intro-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:820px){
+  .sel-layout{grid-template-columns:1fr}
+  .sel-spritebox{height:210px}
+  .tile img{height:128px}
+  .modeRow{grid-template-columns:1fr}
+  .sel-title{text-align:left}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">ECOS <b>DO AMANHÃ</b><small>HERDEIROS DA MARÉ — DEMO</small></div>
+  <div class="top-actions">
+    <button class="btn" id="musicBtn">Música: ligada</button>
+    <label class="volwrap" title="Volume da música">Volume <input type="range" id="volSlider" min="0" max="100" value="85" aria-label="Volume da música"></label>
+    <button class="btn" id="bibleBtn">Bíblia do jogo</button>
+    <button class="btn gold" id="dlBible">Baixar bíblia .MD</button>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="strip"><span>Complexo da Maré — Rio de Janeiro</span><span>Ano 2099 paralelo</span><span>4 heróis · 2 fases · 1 vilão nas sombras</span></div>
+
+<!-- INTRO -->
+<section id="screen-intro" class="screen active">
+  <div class="cover">
+    <div class="cover-art">
+      <img class="bgimg" src="assets/stage-mare.jpg" alt="Beco da Maré ao entardecer, com casas coloridas, grafites dourados e a Baía de Guanabara ao fundo">
+      <div class="shade"></div>
+      <div class="ed">EDIÇÃO Nº 01 — DEMO</div>
+      <h2>OS ECOS<br>DESPERTAM<br><span>NA MARÉ</span></h2>
+      <img class="hero-sprite" src="assets/sprites/akin.png" alt="Akin em pose de chute de capoeira">
+      <div class="bubble" id="comicBubble"></div>
+    </div>
+    <div class="cover-text">
+      <div class="kick">Abertura em quadrinhos</div>
+      <h3>A noite em que a Baía brilhou roxo</h3>
+      <p id="comicText"></p>
+      <div class="panel-nav">
+        <button class="btn" id="prevPanel">← Anterior</button>
+        <span class="pnum">QUADRO <span id="panelNum">1</span>/4</span>
+        <button class="btn gold" id="nextPanel">Próximo →</button>
+      </div>
+      <div class="bigbtn"><button id="goSelect">Escolher seu lutador</button><button class="cine-btn" id="watchCine">▶ Abertura animada — assistir</button></div>
+      <p class="hint">Jogue com os botões na tela, com o teclado (setas/WASD + J K L U) ou com controle arcade/gamepad via USB OTG — é só plugar e apertar qualquer botão. Defesa segura o golpe, Magia gasta a barra roxa dos Ecos e o Especial dourado carrega com o tempo e com os acertos.</p>
+    </div>
+  </div>
+  <div class="intro-actions">
+    <button class="btn gold" id="dlPitch">Baixar pitch do investidor .MD</button>
+    <button class="btn" id="watchCine2">Assistir à abertura animada</button>
+    <button class="btn" id="goSelect2">Jogar agora ▸</button>
+  </div>
+</section>
+
+<!-- SELECT -->
+<section id="screen-select" class="screen">
+  <div class="sel-head">
+    <span class="sel-p1">1P</span>
+    <h2 class="sel-title">ESCOLHA SEU <b>LUTADOR</b></h2>
+    <span class="sel-timer" id="selTimer" aria-label="Tempo para escolher">30</span>
+  </div>
+  <div class="sel-layout">
+    <div class="sel-preview" id="selPreview">
+      <span class="sel-ready" id="selReady">PRONTO!</span>
+      <div class="sel-spritebox"><img id="selSprite" src="assets/sprites/card-akin.png" alt="Lutador selecionado"></div>
+      <div class="sel-name" id="selName">AKIN <small>· 15 anos</small></div>
+      <div class="sel-role" id="selRole"></div>
+      <div class="sel-stats" id="selStats"></div>
+      <div class="sel-special" id="selSpecial"></div>
+      <div class="sel-quote" id="selQuote"></div>
+    </div>
+    <div class="sel-right">
+      <div class="char-grid" id="charGrid"></div>
+      <div class="sel-minirow">
+        <span class="sel-lbl">Dupla · Tag</span>
+        <span id="duplaRow" style="display:flex;gap:8px"></span>
+        <span class="sel-partner-name" id="partnerName"></span>
+      </div>
+      <div class="sel-minirow">
+        <span class="sel-lbl">Dificuldade</span>
+        <button class="pill2" data-diff='{"hp":0.8,"atk":0.85,"extra":0}'>Fácil</button>
+        <button class="pill2 sel" data-diff='{"hp":1,"atk":1,"extra":0}'>Normal</button>
+        <button class="pill2" data-diff='{"hp":1.3,"atk":1.2,"extra":1}'>Difícil</button>
+      </div>
+    </div>
+  </div>
+  <div class="modeRow">
+    <button class="gold" id="startGame"><span class="mic">🗺️</span><span class="mt">MODO HISTÓRIA</span><small>2 fases · Beco dos Ecos → Ponte da Baía · cena final com o Colecionador</small><span class="mgo">COMEÇAR ▸</span></button>
+    <button class="arc" id="arcadeBtn"><span class="mic">🕹️</span><span class="mt">MODO ARCADE</span><small>Uma corrida só · ondas sem fim · sem salvar · só pontos e rank</small><span class="mgo">COMEÇAR ▸</span></button>
+  </div>
+  <details class="howto"><summary>Como jogar — controles e dicas</summary>
+    <div class="howto-body">
+      <ul>
+        <li><b>Joystick (esquerda):</b> anda pelo cenário — cima e baixo mudam a profundidade, igual a Final Fight.</li>
+        <li><b>ATK:</b> combo de 3 golpes. <b>DEF:</b> segure para bloquear. <b>MAG:</b> projétil de Eco (barra roxa). <b>ESP:</b> especial de tela cheia (barra dourada).</li>
+        <li><b>AGARRE:</b> encoste num inimigo e aperte ATK — ATK de novo arremessa ele nos outros.</li>
+        <li><b>TROCAR:</b> chama sua dupla com um golpe de entrada.</li>
+        <li><b>Caixas e barris:</b> quebre caixas para achar comida (vida) e o bastão; o barril vermelho explode e fere todo mundo.</li>
+      </ul>
+      <p>Teclado: <span class="kbd">← ↑ ↓ →</span> mover · <span class="kbd">J</span> ATK · <span class="kbd">K</span> DEF · <span class="kbd">L</span> MAGIA · <span class="kbd">U</span> ESPECIAL · <span class="kbd">T</span> TROCAR · <span class="kbd">P</span> PAUSA. Controle arcade/gamepad via USB OTG é detectado sozinho. Status: <b id="padStatus">nenhum controle detectado</b>.</p>
+    </div>
+  </details>
+</section>
+
+<!-- GAME -->
+<section id="screen-game" class="screen">
+  <div class="stage" id="stage">
+    <img class="stage-bg" id="stageBg" src="assets/stage-mare.jpg" alt="">
+    <div class="floor"></div>
+    <div class="vig"></div>
+    <div id="fxLayer"></div>
+    <div class="ent" id="playerEnt" style="height:37%">
+      <div class="guard"></div>
+      <img id="playerImg" src="assets/sprites/akin.png" alt="">
+      <div class="wep" id="playerWep"></div>      <div class="sh"></div>
+    </div>
+    <div class="hud">
+      <div class="hud-l">
+        <img id="hudFace" src="assets/sprites/face-akin.jpg" alt="">
+        <div>
+          <div class="hud-name" id="hudName">AKIN</div>
+          <div class="bars">
+            <div class="bar hp"><i id="hpBar" style="width:100%"></i></div>
+            <div class="bar mp"><i id="mpBar" style="width:60%"></i></div>
+            <div class="bar sp" id="spWrap"><i id="spBar" style="width:0%"></i></div>
+          </div>
+          <div class="wchip" id="wchip">BASTÃO · 10</div>
+        </div>
+      </div>
+      <div class="hud-r">
+        <div class="stg" id="stageTag">Fase 1 — Beco dos Ecos</div>
+        <div class="score" id="hudScore">0 PTS</div>
+        <div class="stg" id="hudTime">TEMPO 0:00</div>
+        <div class="pips" id="wavePips"><i class="on"></i><i></i><i></i></div>
+      </div>
+    </div>
+    <div class="bossbar" id="bossBar"><div class="bname" id="bossName">SENTINELA V-9</div><div class="btrack"><i id="bossFill" style="width:100%"></i></div></div>
+    <div class="banner" id="banner"><div class="b1" id="bannerT"></div><div class="b2" id="bannerS"></div></div>
+    <div class="rotate-hint" id="rotateHint">VIRE O CELULAR — MODO PAISAGEM<span>gire o aparelho para jogar com a tela cheia</span></div>
+    <div class="flash" id="flash"></div>
+    <div class="goverlay" id="goverlay">
+      <h3 id="goTitle">Você caiu</h3>
+      <p id="goText">A Maré não desiste. Levante e tente a onda de novo.</p>
+      <button class="btn gold" id="goBtn" style="font-family:Unbounded;font-size:14px;padding:13px 26px">Tentar de novo</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="joy" id="joy" aria-label="Joystick virtual"><div class="joy-knob" id="joyKnob"></div></div>
+    <div class="ctl-mid">
+      <button class="btn" id="fsBtn">Tela cheia</button>
+      <button class="btn" id="pauseBtn">Pausar</button>
+      <button class="btn" id="restartBtn">Reiniciar fase</button>
+      <button class="btn" id="backSelect">Trocar personagem</button>
+    </div>
+    <div class="actions">
+      <button class="abtn a-atk" data-act="atk"><small>GOLPE</small>ATK</button>
+      <button class="abtn a-blk" data-act="def"><small>SEGURAR</small>DEF</button>
+      <button class="abtn a-mag" data-act="mag"><small>ECO</small>MAG</button>
+      <button class="abtn a-spe" data-act="spe"><small>DOURADO</small>ESP</button>
+      <button class="trocar-btn" id="swapBtn">TROCAR DE HERÓI</button>
+    </div>
+  </div>
+  <p class="gamemsg" id="gameMsg"></p>
+</section>
+
+<!-- END -->
+<section id="screen-end" class="screen">
+  <div class="end-scene">
+    <img class="end-bg" src="assets/stage-baia.jpg" alt="">
+    <div class="end-villain"><img src="assets/sprites/ezequiel.png" alt="O Colecionador, de casaco longo preto e dourado, sorrindo nas sombras"></div>
+    <div class="end-text">
+      <div class="kick">Cena pós-créditos — Demo</div>
+      <h3>Ele coleciona o que vocês lembram.</h3>
+      <div class="quote">“Toda lembrança tem um dono, crianças. E eu guardo todas. Tragam-me o Coração dos Ecos... e tragam-me a caçula. Ela ouve os Ecos como o pai ouvia.”</div>
+      <p>No alto da Torre Ônix, <b>O COLECIONADOR</b> — o homem que cataloga o passado do mundo a serviço da I.A. <b>APAGÃO</b> — sorri. Ele não luta. Ainda. Mas, por um segundo, o sorriso vacila... como o de alguém que quase lembrou de alguma coisa.</p>
+      <p><b>Reviravolta:</b> longe dali, Vó Jandira congela diante da TV: “Esse sorriso... eu conheço esse sorriso.” O que ela sabe sobre a noite do Apagão — e sobre Seu Jorge — ela nunca contou para ninguém.</p>
+      <p class="end-stats" id="endStats"></p>
+      <div class="end-btns">
+        <button onclick="showScreen('intro')">Jogar novamente</button>
+        <button onclick="openBible()">Ler a história completa — todos os atos</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<details class="moreinfo"><summary>História completa, trilha e bastidores da demo</summary>
+<div class="grid2" id="infoGrid">
+  <div class="box"><h3>A história — resumo com todos os atos</h3>
+    <p><b>Os Ecos:</b> neste mundo, lembrança é energia viva. Tudo que os antepassados negros da família viveram — a travessia, os terreiros, os bailes, as lutas e as festas — continua vibrando como energia astral: os <b>Ecos</b>. São eles que mantêm o presente de pé e apontam o futuro. Quem apaga os Ecos de um povo, apaga o povo.</p>
+    <p style="margin-top:10px"><b>ATO 1 — O Despertar dos Ecos (esta demo):</b> o Coração dos Ecos cai na Baía. Akin (15), Amora e Flora (18) e Liz (13), guardiões da Maré, despertam. A Vetor Ônix manda Coletores e drones para capturar Liz, que ouve os Ecos dentro das máquinas. Nuska, a cadela, é a primeira a sentir — animais veem o que os Ecos escondem.</p>
+    <p style="margin-top:10px"><b>ATO 2 — A Cidade sem Memória:</b> a Vetor apaga um bairro inteiro da lembrança de todo mundo. Pelo Portal dos Ecos chegam aliados de outras periferias do mundo (Compton, Soweto, Kingston). Flora descobre que restaura memórias — mas cada restauração apaga uma memória dela. Amora se apaixona por uma agente da Vetor que deserta. Akin duvida se é líder.</p>
+    <p style="margin-top:10px"><b>ATO 3 — O Preço de Lembrar:</b> a verdade: o Colecionador é um fragmento de Seu Jorge, o pai, partido na noite do Apagão ao salvar as lembranças da família. Ele coleciona memórias para montar um passado sem sofrimento — mesmo que isso apague os próprios filhos. Liz é capturada: ela ouve os Ecos como o pai ouvia, e é a chave do Portal.</p>
+    <p style="margin-top:10px"><b>ATO 4 — O Plano dos Ecos:</b> viagem ao plano onde as lembranças viram paisagem — um Brasil ancestral que nunca foi apagado, guardado por quem veio antes. Os irmãos aprendem que fé, ciência e magia são o mesmo Eco com nomes diferentes.</p>
+    <p style="margin-top:10px"><b>FINAL — A Escolha de Liz:</b> Liz não guarda os Ecos só para a família — ela os abre para a Maré inteira. Com as lembranças de todos juntas, o fragmento se reencontra com o homem: Seu Jorge lembra dos filhos. O Colecionador não é destruído — é <b>lembrado de volta</b>. Última cena: Nuska late para o céu. Um Eco novo cai... em Soweto. Continua na Temporada 2.</p>
+  </div>
+  <div class="box"><h3>Trilha sonora autoral — tocada ao vivo pelo jogo</h3>
+    <p>O <b>tema de abertura é um MP3 de verdade</b> (90 s, 192 kbps, enviado pelo criador): toca em loop no título, na abertura animada e na seleção, com volume ajustável no topo, e para quando a Fase 1 começa. As trilhas das fases, por enquanto, são sintetizadas em tempo real com instrumentos em camadas — bateria com peso, baixo funk, agogôs, berimbau sintetizado, acordes de jazz e um motivo melódico que volta em todas as fases — até os MP3s das fases chegarem e entrarem nos slots prontos.</p>
+    <ul style="margin-top:10px">
+      <li><b>Título e seleção:</b> tema de abertura em MP3, em loop.</li>
+      <li><b>Seleção (reserva):</b> groove calmo de afrobeat com o tema da Maré em pluck, se o MP3 falhar.</li>
+      <li><b>Fase 1:</b> funk macumbinha a 142 BPM — atabaque, agogô e baixo sincopado.</li>
+      <li><b>Fase 2:</b> tensão de chefia — boom bap sombrio, toms e o mesmo tema, mais escuro.</li>
+    </ul>
+    <p style="margin-top:10px">Use o botão <b>Música</b> no topo para ligar e desligar. A trilha troca sozinha entre seleção, Fase 1 e Fase 2.</p>
+    <h3 style="margin-top:18px">Nuska</h3>
+    <p>A cadela vira-lata caramelo da família sente o mundo espiritual antes de todo mundo: quando o seu Especial estiver carregado, é ela quem avisa. NPC por enquanto — jogável está nos planos da Bíblia.</p>
+  </div>
+</div>
+</details>
+</div>
+
+<div class="vidintro open" id="videoIntro" aria-hidden="false">
+  <video id="introVideo" src="assets/video/intro-ecos-do-amanha.mp4" autoplay muted playsinline preload="auto"></video>
+  <div class="vid-bar"><span>ECOS DO AMANHÃ — INTRODUÇÃO</span><span class="vid-btns"><button class="btn" id="vidSound">Som: desligado</button><button class="btn gold" id="vidSkip">Pular ▸▸</button></span></div>
+</div>
+
+<div class="vs" id="vsOverlay" aria-hidden="true">
+  <div class="vs-top" id="vsTop">MODO HISTÓRIA</div>
+  <div class="vs-main">
+    <div class="vs-side"><div class="vs-imgbox"><img id="vsHero" src="assets/sprites/akin.png" alt=""></div><div class="vs-name" id="vsHeroName">AKIN</div><div class="vs-sub" id="vsHeroSub">JOGADOR 1</div></div>
+    <div class="vs-badge">VS</div>
+    <div class="vs-side foe"><div class="vs-imgbox"><img id="vsFoe" src="assets/sprites/seguranca.png" alt=""></div><div class="vs-name" id="vsFoeName">CAPITÃO COLETOR</div><div class="vs-sub">VETOR ÔNIX</div></div>
+  </div>
+  <div class="vs-stage" id="vsStageName">FASE 1 — BECO DOS ECOS</div>
+  <div class="vs-load"><i id="vsLoadFill"></i></div>
+  <div class="vs-loadtxt" id="vsLoadTxt">CARREGANDO…</div>
+</div>
+
+<div class="cine" id="cineOverlay" aria-hidden="true">
+  <div class="cine-top"><span>ECOS DO AMANHÃ — ABERTURA</span><button class="btn" id="cineSkip">Pular ▸▸</button></div>
+  <div class="cine-frame">
+    <img class="cine-bg" id="cineBg" src="assets/stage-baia.jpg" alt="">
+    <div class="cine-shade"></div>
+    <div class="cine-chars" id="cineChars"></div>
+    <div class="cine-title" id="cineTitle"><div class="ct1">ECOS <b>DO AMANHÃ</b></div><div class="ct2">HERDEIROS DA MARÉ</div><div class="ct3">A demo começa na tela de seleção — escolha seu lutador.</div></div>
+    <div class="cine-cap" id="cineCap"></div>
+  </div>
+  <div class="cine-prog"><i id="cineProg"></i></div>
+</div>
+
+<div class="modal" id="bibleModal"><div class="modal-card">
+  <div class="modal-head"><b>Bíblia Master — Ecos do Amanhã</b><button class="btn gold" onclick="closeBible()">Fechar ✕</button></div>
+  <div id="bibleContent" style="margin-top:14px"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= BÍBLIA ================= */
+const BIBLE = `# ECOS DO AMANHÃ — HERDEIROS DA MARÉ · BÍBLIA MASTER DO JOGO
+Versão Demo 2.0 — Preto, Roxo e Dourado
+
+## 1. CONCEITO
+Beat 'em up 2.5D anos 90 inspirado em Cadillacs and Dinosaurs, The Punisher, Final Fight e Marvel Cosmic Invasion. 4 irmãos negros da Maré (RJ) numa Terra paralela 2099. A força que move este mundo são os ECOS: a energia astral das lembranças. Tudo que os antepassados viveram continua vibrando — e é isso que mantém o presente vivo. Quem controla os Ecos, controla o passado e o futuro.
+
+## 2. OS ECOS E O LEGADO
+Lembrança é energia: um samba cantado em 1930 ainda protege uma rua em 2099. Os Ecos moram em objetos, cantos, receitas, fotografias, nomes e no corpo de quem descende. A família de Vó Jandira guarda Ecos há gerações — por isso a Maré é o bairro que a Vetor Ônix nunca conseguiu apagar do mapa. Tema central do jogo: memória e legado dos antepassados negros como força que sustenta o presente e abre o futuro.
+
+## 3. PERSONAGENS JOGÁVEIS
+- AKIN (15) — O Mustapha do grupo. Equilibrado, capoeira. Especial: Roda dos Ecos. Frase: "A Maré segura!"
+- AMORA (18) — Força bruta, cajado-berimbau, o agarrão mais forte. Especial: Tremor da Maré.
+- FLORA (18) — Gêmea de Amora. Botânica espiritual, maior alcance, restaura memórias e cura. Custo oculto: cada memória que restaura apaga uma dela. Especial: Mata que Lembra.
+- LIZ (13) — A mais rápida. Tecno-magia: ouve os Ecos dentro das máquinas, como o pai ouvia. Especial: Pulso Invertido.
+- NUSKA (NPC) — Cadela caramelo. Fareja Ecos que ninguém vê. Futura jogável em DLC.
+
+## 4. VILÃO — O COLECIONADOR
+Na noite do Apagão, 23 anos atrás, Seu Jorge — pai dos heróis — tentou salvar sozinho todas as lembranças da família quando a Vetor Ônix tentou apagá-las. Ele conseguiu... e se partiu. O homem voltou para casa sem lembrar de nada. O que ficou pelo caminho virou o COLECIONADOR: o fragmento que guarda todas as memórias roubadas e agora coleciona lembranças pelo mundo a serviço da I.A. APAGÃO, para montar um passado onde a família nunca sofreu — mesmo que isso apague quem os heróis são. Na demo ele NÃO é enfrentado: aparece só no fim, como Thanos em Vingadores (2012) — uma cena, uma frase, um sorriso que Vó Jandira reconhece.
+
+## 5. A VETOR ÔNIX
+Corporação que compra, digitaliza e apaga lembranças de bairros inteiros para vender "passados limpos" aos ricos da cidade flutuante. Exército: Coletores (avançam e cercam), Seguranças (investida telegrafada), drones (atiram de longe) e as mini-chefes Capitão Coletor e Sentinela V-9 (chefes em 2 fases).
+
+## 6. MUNDO
+Complexo da Maré 2099; o Portal dos Ecos sobre a Baía de Guanabara — portal estável criado pelas travessias da diáspora; o Plano dos Ecos, onde as lembranças viram paisagem; bailes e rodas de capoeira como rituais que recarregam os Ecos de todo mundo junto.
+
+## 7. ESTRUTURA COMPLETA (4 ATOS)
+ATO 1 — O Despertar dos Ecos (demo: Beco dos Ecos + Ponte da Baía). O Coração dos Ecos cai na Baía; os irmãos despertam; a Vetor caça Liz.
+ATO 2 — A Cidade sem Memória. A Vetor apaga um bairro inteiro da lembrança de todos. Aliados de outras periferias do mundo (Compton, Soweto, Kingston) chegam pelo Portal. Flora restaura memórias — e paga com as dela. Amora se apaixona por uma agente que deserta. Akin duvida se é líder.
+ATO 3 — O Preço de Lembrar. A revelação: o Colecionador é um fragmento de Seu Jorge. Liz é capturada — ela é a chave do Portal porque ouve os Ecos como o pai.
+ATO 4 — A Escolha de Liz (FINAL). Liz não guarda os Ecos para a família: abre para a Maré inteira. Com as lembranças de todos juntas, o fragmento se reencontra com o homem: Seu Jorge lembra dos filhos. O Colecionador não é destruído — é LEMBRADO de volta. Última cena: Nuska late para o céu. Um Eco novo cai... em Soweto. Temporada 2.
+
+## 8. GAMEPLAY
+4 arquétipos distintos (Força / Velocidade / Alcance na tela de seleção). Dupla com botão TROCAR e golpe de entrada. Agarre universal: encostar + ATK agarra, ATK de novo arremessa o inimigo nos outros. Caixas quebráveis com comida e bastão de durabilidade limitada (durabilidade ao lado da vida). Barris explosivos que ferem todo mundo. Hit-stop, flash e onomatopeias "PÁ!". Chefes em 2 fases com telegrafia e barra própria. Dificuldade FÁCIL / NORMAL / DIFÍCIL. Modo Arcade de pontuação após a história. Controles: joystick virtual + botões grandes no toque, teclado e gamepad padrão USB OTG (zona morta, buffer de entrada, Start pausa, LB/RB troca).
+
+## 9. ARTE E SOM
+Sprites e cenários em pixel art detalhada gerados para o jogo, paleta preto/roxo/dourado, 2 fases de identidade oposta (beco ao entardecer / ponte noturna sobre a Baía). Trilha sintetizada ao vivo em camadas: um tema marcante por fase — funk macumbinha no Beco, boom bap sombrio na Ponte — com o mesmo motivo melódico (leitmotiv) voltando transformado.
+
+## 10. ROADMAP
+Fase 3 Linha Vermelha, co-op local 2P, Nuska jogável, bestiário, dublado em PT-BR, Temporada 2 Soweto.
+`;
+document.getElementById('bibleContent').textContent = BIBLE;
+function openBible(){document.getElementById('bibleModal').classList.add('open')}
+function closeBible(){document.getElementById('bibleModal').classList.remove('open')}
+document.getElementById('bibleBtn').onclick=openBible;
+document.getElementById('dlBible').onclick=()=>{const b=new Blob([BIBLE],{type:'text/markdown'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ECOS_DO_AMANHA_Biblia_Master.md';a.click();toast('Bíblia baixada!')};
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._h);e._h=setTimeout(()=>e.style.display='none',2600)}
+
+/* ================= TELAS ================= */
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');document.body.classList.toggle('playing',id==='game');if(id!=='game'&&document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}window.scrollTo({top:0,behavior:'smooth'});try{if(id==='select'){startSelTimer();idlePreload()}else stopSelTimer();if(id!=='game'&&typeof G!=='undefined'&&G)G.paused=true}catch(e){}}
+function enterGameFS(){try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+window.showScreen=showScreen; window.openBible=openBible; window.closeBible=closeBible;
+
+/* ================= QUADRINHOS ================= */
+const panels=[
+{b:"“Vó Jandira sempre disse: lembrança é coisa viva. Quando a Baía brilhar roxo, é os antepassados chamando.” — Akin",t:"Rio, 2099 de uma Terra paralela. A Vetor Ônix compra e apaga lembranças de bairros inteiros para vender passado limpo aos ricos. Na Maré, quatro irmãos negros herdam a guarda dos ECOS — a energia astral de tudo que o povo deles já viveu."},
+{b:"“Eu não pedi poder nenhum. Eu só queria consertar o rádio da vó.” — Liz, 13 anos, 5 minutos antes de o rádio repetir a voz do bisavô.",t:"O Coração dos Ecos — o maior Eco já visto — cai na Baía. Akin sente no corpo de capoeirista. Amora, no peso do berimbau. Flora, nas plantas da laje, que florescem roxas. Liz... nas máquinas, que começam a repetir vozes de gente que já se foi."},
+{b:"“Família, a gente não foge. Na Maré, a gente segura a onda junto.” — Amora",t:"A Vetor Ônix manda seus Coletores na mesma noite. Não por acaso: o sensor deles apontou um Eco com assinatura de 23 anos — da noite do Apagão, quando Seu Jorge, pai dos irmãos, voltou para casa sem lembrar de nada... e alguma coisa dele ficou pelo caminho."},
+{b:"“Então é verdade, vó? A senhora guarda Ecos desde menina?” — Flora · Vó Jandira: “Guardo. E vocês vão guardar melhor.”",t:"Com Nuska farejando Ecos que só ela vê, os irmãos descem para o beco. A demo começa. O que a Vetor não sabe: desta vez, a Maré inteira está assistindo — e lembrando junto."}];
+let panel=0;
+function renderPanel(){document.getElementById('comicBubble').textContent=panels[panel].b;document.getElementById('comicText').textContent=panels[panel].t;document.getElementById('panelNum').textContent=panel+1}
+document.getElementById('nextPanel').onclick=()=>{panel=Math.min(3,panel+1);renderPanel();playNote(660)};
+document.getElementById('prevPanel').onclick=()=>{panel=Math.max(0,panel-1);renderPanel();playNote(520)};
+document.getElementById('goSelect').onclick=()=>{showScreen('select');startMusic('select')};
+document.getElementById('goSelect2').onclick=()=>{showScreen('select');startMusic('select')};
+
+/* ================= PERSONAGENS ================= */
+const CHARS=[
+{id:'akin',name:'AKIN',age:15,role:'O líder relutante · Capoeira',desc:'Nosso Mustapha: equilibrado em tudo, rápido e com o chute mais bonito da Maré. Quer ser normal, nasceu para liderar.',hp:110,atk:14,spd:3.2,mag:16,reach:1.0,grab:8,color:'#8B5CF6',special:'RODA DOS ECOS',frase:'A Maré segura!'},
+{id:'amora',name:'AMORA',age:18,role:'A protetora · Força bruta',desc:'A mais velha. Força de trovão, coração de mãe da rua. Lenta, mas o agarrão dela arremessa inimigo longe.',hp:150,atk:20,spd:2.5,mag:10,reach:1.12,grab:16,color:'#EF4444',special:'TREMOR DA MARÉ',frase:'Segura esse trovão!'},
+{id:'flora',name:'FLORA',age:18,role:'A curandeira · Maior alcance',desc:'Gêmea de Amora. Os cipós dela alcançam longe e restauram memórias. Esconde um preço terrível pelo dom.',hp:100,atk:11,spd:2.9,mag:22,reach:1.35,grab:6,color:'#22C55E',special:'MATA QUE LEMBRA',frase:'A mata lembra de tudo!'},
+{id:'liz',name:'LIZ',age:13,role:'A tecno-médium · Velocidade',desc:'A caçula. Corre como raio roxo e ouve os Ecos dentro das máquinas, como o pai ouvia. É a chave de tudo — e o alvo do Colecionador.',hp:85,atk:10,spd:4.1,mag:20,reach:.85,grab:5,color:'#22D3EE',special:'PULSO INVERTIDO',frase:'Já falei com as máquinas!'}];
+let selected=CHARS[0];
+const grid=document.getElementById('charGrid');
+function segRow(label,val,max,cls){const on=Math.max(1,Math.round(val/max*5));let seg='';for(let i=0;i<5;i++)seg+='<i class="'+(i<on?'on':'')+'"></i>';return `<div class="srow ${cls}"><span class="slbl">${label}</span><span class="segs">${seg}</span></div>`}
+function updatePreview(){
+  const c=selected;
+  document.getElementById('selSprite').src='assets/sprites/card-'+c.id+'.png';
+  document.getElementById('selName').innerHTML=c.name+' <small>· '+c.age+' anos</small>';
+  document.getElementById('selRole').textContent=c.role;
+  document.getElementById('selStats').innerHTML=segRow('FORÇA',c.atk,20,'')+segRow('VELOC.',c.spd,4.2,'')+segRow('ALCANCE',c.reach,1.4,'rng')+segRow('VIDA',c.hp,150,'hp');
+  document.getElementById('selSpecial').innerHTML='ESPECIAL · <b>'+c.special+'</b>';
+  document.getElementById('selQuote').textContent='“'+c.frase+'” '+c.desc;
+}
+CHARS.forEach(c=>{
+  const d=document.createElement('button');d.className='tile'+(c.id==='akin'?' selected':'');d.dataset.id=c.id;
+  d.innerHTML=`<span class="p1badge">1P</span><img src="assets/sprites/face-${c.id}.jpg" alt="Retrato de ${c.name}" decoding="async"><span class="tname">${c.name}<small>${c.age} ANOS</small></span>`;
+  d.onclick=()=>{if(selected!==c){selected=c;document.querySelectorAll('.tile').forEach(x=>x.classList.toggle('selected',x.dataset.id===c.id));if(partnerId===c.id){partnerId=(CHARS.find(x=>x.id!==c.id)||CHARS[0]).id;paintDupla()}updatePreview()}playNote(720)};
+  grid.appendChild(d);
+});
+updatePreview();
+
+/* ================= MODO, DIFICULDADE E DUPLA ================= */
+let DIFF={hp:1,atk:1,extra:0};
+let partnerId='liz';
+document.querySelectorAll('[data-diff]').forEach(b=>{b.onclick=()=>{document.querySelectorAll('[data-diff]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');DIFF=JSON.parse(b.dataset.diff);playNote(600);toast('Dificuldade: '+b.textContent.trim())}});
+function paintDupla(){document.querySelectorAll('#duplaRow .face').forEach(f=>f.classList.toggle('sel',f.dataset.id===partnerId));const pn=document.getElementById('partnerName');if(pn){const pc=CHARS.find(c=>c.id===partnerId);pn.textContent=pc?pc.name+' entra no TAG':''}}
+const duplaRow=document.getElementById('duplaRow');
+CHARS.forEach(c=>{const b=document.createElement('button');b.className='face';b.dataset.id=c.id;b.title='Dupla: '+c.name;b.innerHTML=`<img src="assets/sprites/face-${c.id}.jpg" alt="${c.name}">`;b.onclick=()=>{if(c.id===selected.id){toast('A dupla precisa ser outro herói');return}partnerId=c.id;paintDupla();playNote(700);toast('Dupla: '+c.name)};duplaRow.appendChild(b)});
+paintDupla();
+/* ===== Timer da seleção: ao zerar, trava o herói em destaque (PRONTO!) e recomeça ===== */
+let selTimerId=null,selLeft=30;
+function stopSelTimer(){if(selTimerId){clearInterval(selTimerId);selTimerId=null}}
+function startSelTimer(){
+  stopSelTimer();selLeft=30;const t=document.getElementById('selTimer');if(t){t.textContent='30';t.classList.remove('urgent')}
+  const r=document.getElementById('selReady');if(r)r.classList.remove('on');
+  selTimerId=setInterval(()=>{
+    if(!document.getElementById('screen-select').classList.contains('active')){stopSelTimer();return}
+    selLeft--;const el=document.getElementById('selTimer');if(el){el.textContent=Math.max(0,selLeft);el.classList.toggle('urgent',selLeft<=10)}
+    if(selLeft<=0){
+      const pv=document.getElementById('selPreview');pv.classList.remove('lockflash');void pv.offsetWidth;pv.classList.add('lockflash');
+      const rd=document.getElementById('selReady');if(rd){rd.classList.add('on');setTimeout(()=>rd.classList.remove('on'),1600)}
+      playNote(990);selLeft=30;if(el){el.textContent='30';el.classList.remove('urgent')}
+    }
+  },1000);
+}
+/* ===== Pré-carga em segundo plano: enquanto o jogador escolhe, a Fase 1 já carrega ===== */
+const preloadCache={};
+function preloadImg(src){if(preloadCache[src])return preloadCache[src];const im=new Image();im.decoding='async';im.src=src;preloadCache[src]=im;return im}
+function preloadStageAssets(){
+  const list=['assets/stage-mare.jpg','assets/stage-baia.jpg','assets/sprites/'+selected.id+'.png','assets/sprites/coletor.png','assets/sprites/seguranca.png','assets/sprites/drone.png'];
+  const jobs=list.map(src=>{const im=preloadImg(src);if(im.decode)return im.decode().catch(()=>{});return new Promise(r=>{if(im.complete)r();else{im.onload=im.onerror=()=>r()}})});
+  return Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,2600))]);
+}
+function idlePreload(){['assets/stage-mare.jpg','assets/stage-baia.jpg','assets/sprites/akin.png','assets/sprites/amora.png','assets/sprites/flora.png','assets/sprites/liz.png','assets/sprites/coletor.png','assets/sprites/seguranca.png','assets/sprites/drone.png'].forEach((src,i)=>setTimeout(()=>preloadImg(src),350+i*220))}
+/* ===== Começar sem travar: versus imediato, carga fora do toque, fase só entra pronta ===== */
+let launching=false;
+function launchGame(mode){
+  if(launching)return;launching=true;stopSelTimer();ensureAudio();playNote(880);
+  const vs=document.getElementById('vsOverlay'),fill=document.getElementById('vsLoadFill'),txt=document.getElementById('vsLoadTxt');
+  document.getElementById('vsTop').textContent=mode==='arcade'?'MODO ARCADE':'MODO HISTÓRIA';
+  document.getElementById('vsHero').src='assets/sprites/'+selected.id+'.png';
+  document.getElementById('vsHeroName').textContent=selected.name;
+  document.getElementById('vsHeroSub').textContent='JOGADOR 1 · DUPLA: '+(CHARS.find(c=>c.id===partnerId)||selected).name;
+  const foe=mode==='arcade'?{img:'coletor',name:'COLETORES DA VETOR'}:{img:'seguranca',name:'CAPITÃO COLETOR'};
+  document.getElementById('vsFoe').src='assets/sprites/'+foe.img+'.png';
+  document.getElementById('vsFoeName').textContent=foe.name;
+  document.getElementById('vsStageName').textContent=mode==='arcade'?'BECO DOS ECOS — SOBREVIVA E SOME PONTOS':'FASE 1 — BECO DOS ECOS';
+  fill.style.width='6%';txt.textContent='CARREGANDO CENÁRIO…';
+  vs.classList.add('open');vs.setAttribute('aria-hidden','false');
+  requestAnimationFrame(()=>{fill.style.width='55%'});
+  const t0=Date.now();
+  preloadStageAssets().then(()=>{
+    fill.style.width='88%';txt.textContent='AQUECENDO OS ECOS…';
+    const wait=Math.max(0,1050-(Date.now()-t0));
+    setTimeout(()=>{
+      fill.style.width='100%';txt.textContent='LUTEM!';
+      setTimeout(()=>{vs.classList.remove('open');vs.setAttribute('aria-hidden','true');launching=false;newGame(mode)},240);
+    },wait);
+  });
+}
+document.getElementById('arcadeBtn').onclick=()=>launchGame('arcade');
+
+/* ================= ÁUDIO — motor em camadas ================= */
+let AC=null,master=null,verbBus=null,delaySend=null,noiseB=null;
+let musicOn=true,curTrack='select',seqTimer=null,seqStep=0,nextNoteTime=0,musicVol=.85;
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  master=AC.createGain();master.gain.value=.9*musicVol;
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;
+  master.connect(comp);comp.connect(AC.destination);
+  const conv=AC.createConvolver();conv.buffer=makeImpulse(1.9,2.8);
+  verbBus=AC.createGain();verbBus.gain.value=.35;verbBus.connect(conv);conv.connect(master);
+  const dly=AC.createDelay(1);dly.delayTime.value=.29;
+  const fb=AC.createGain();fb.gain.value=.34;
+  const df=AC.createBiquadFilter();df.type='lowpass';df.frequency.value=2100;
+  delaySend=AC.createGain();delaySend.gain.value=1;delaySend.connect(dly);dly.connect(df);df.connect(fb);fb.connect(dly);
+  const dwet=AC.createGain();dwet.gain.value=.28;dly.connect(dwet);dwet.connect(master);dwet.connect(verbBus);
+  const len=AC.sampleRate;noiseB=AC.createBuffer(1,len,AC.sampleRate);
+  const dd=noiseB.getChannelData(0);for(let i=0;i<len;i++)dd[i]=Math.random()*2-1;
+}
+function makeImpulse(dur,decay){const rate=AC.sampleRate,len=Math.floor(rate*dur),buf=AC.createBuffer(2,len,rate);for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return buf}
+function adsr(g,t,peak,dur,att){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+(att||.003));g.gain.exponentialRampToValueAtTime(.0008,t+dur)}
+function kick(t,v){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(43,t+.13);adsr(g,t,v||.95,.27);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)}
+function noiseHit(t,dur,fType,freq,vol,att){const s=AC.createBufferSource();s.buffer=noiseB;s.loop=true;const f=AC.createBiquadFilter();f.type=fType;f.frequency.value=freq;const g=AC.createGain();adsr(g,t,vol,dur,att);s.connect(f);f.connect(g);g.connect(master);g.connect(verbBus);s.start(t);s.stop(t+dur+.05)}
+function snare(t){noiseHit(t,.17,'bandpass',1900,.5);const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=192;adsr(g,t,.22,.09);o.connect(g);g.connect(master);o.start(t);o.stop(t+.1)}
+function hat(t,open,vol){noiseHit(t,open?.3:.05,'highpass',8400,vol||.1)}
+function agogo(t,hi){[hi?1175:784,hi?1760:1175].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;adsr(g,t,i?.05:.09,i?.05:.1);o.connect(g);g.connect(master);g.connect(verbBus);o.start(t);o.stop(t+.12)})}
+function berimbau(t){const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(98,t);o.frequency.linearRampToValueAtTime(196,t+.05);f.type='bandpass';f.frequency.value=950;f.Q.value=7;adsr(g,t,.14,.22);o.connect(f);f.connect(g);g.connect(master);g.connect(verbBus);o.start(t);o.stop(t+.25)}
+function tom(t,f0){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.55,t+.2);adsr(g,t,.4,.26);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)}
+function bassN(t,f,dur){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;o2.type='sine';o2.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(760,t);fl.frequency.exponentialRampToValueAtTime(190,t+dur);adsr(g,t,.3,dur);o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);o2.start(t);o2.stop(t+dur+.05)}
+function pluck(t,f,vol){[0,4].forEach(cents=>{const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type=cents?'square':'triangle';o.frequency.value=f;o.detune.value=cents;fl.type='lowpass';fl.frequency.value=2600;adsr(g,t,(vol||.14)*(cents?.35:1),.36);o.connect(fl);fl.connect(g);g.connect(master);const vs=AC.createGain();vs.gain.value=.4;g.connect(vs);vs.connect(verbBus);if(!cents)g.connect(delaySend);o.start(t);o.stop(t+.4)})}
+function pad(t,freqs,dur,vol){freqs.forEach(f=>{[-6,6].forEach(dt=>{const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type='triangle';o.frequency.value=f;o.detune.value=dt;fl.type='lowpass';fl.frequency.value=880;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.045,t+.6);g.gain.setValueAtTime(vol||.045,t+dur-.5);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(fl);fl.connect(g);g.connect(master);g.connect(verbBus);o.start(t);o.stop(t+dur+.05)})})}
+const CHORDS=[[146.83,174.61,220],[116.54,146.83,174.61],[174.61,220,261.63],[130.81,164.81,196]];
+const BROOT=[73.42,58.27,87.31,65.41];
+const MOTIF=[587.33,698.46,880,698.46,783.99,659.25,587.33,440];
+function scheduleStep(s,t){
+  const bar=Math.floor(s/16)%4,st=s%16,tr=curTrack,root=BROOT[bar];
+  if(st===0)pad(t,CHORDS[bar],(60/(tr==='battle'?142:tr==='boss'?132:96))*4,tr==='select'?.05:.038);
+  if(tr==='select'){
+    if(st===0)kick(t,.5); if(st===8)kick(t,.35);
+    if(st%4===2)hat(t,false,.045); if(st%2===1)noiseHit(t,.07,'highpass',6200,.028,.02);
+    if(st===0)bassN(t,root,1.4); if(st===8)bassN(t,root*1.5,1.1);
+    if(s%4===0)pluck(t,MOTIF[(s/4)%8],.11);
+    if(st===0&&bar%2===0)berimbau(t);
+  }else if(tr==='battle'){
+    if([0,4,8,12].includes(st))kick(t,.95);
+    if([4,12].includes(st))snare(t);
+    if(st%2===0)hat(t,st===14,.11); if(st===14)hat(t,true,.07);
+    if([0,3,6,10,12].includes(st))agogo(t,st%2===0);
+    if(bar%2===0&&(st===0||st===8))berimbau(t);
+    const bp={0:0,3:0,6:12,8:0,10:7,11:0,14:12}; if(st in bp)bassN(t,root*Math.pow(2,bp[st]/12),.24);
+    if(s%4===0)pluck(t,MOTIF[(s/4)%8],.12);
+  }else{ /* boss */
+    if([0,4,8,12].includes(st))kick(t,1);
+    if([4,12].includes(st))snare(t);
+    hat(t,st===14,st%2?.06:.09);
+    if([2,7,10,15].includes(st))agogo(t,st%3===0);
+    if(st%2===0)bassN(t,root,.22); if(st===14)bassN(t,root*2,.2);
+    if(bar===3&&st===7)tom(t,140); if(bar===3&&st===15)tom(t,105);
+    if(s%8===0)pluck(t,MOTIF[(s/8)%8]/2,.13);
+  }
+}
+function seqTick(){if(!AC)return;const bpm=curTrack==='battle'?142:curTrack==='boss'?132:96;const spb=60/bpm/4;let guard=0;while(nextNoteTime<AC.currentTime+.14&&guard<32){scheduleStep(seqStep,nextNoteTime);nextNoteTime+=spb;seqStep++;guard++}if(guard>=32)nextNoteTime=AC.currentTime+.06}
+const MP3SRC={select:'assets/music/abertura.mp3',battle:'assets/music/fase1.mp3',boss:'assets/music/fase2.mp3',cine:'assets/music/abertura.mp3'};
+/* Player de MP3 único e reutilizado: nada de criar um Audio novo (e recarregar
+   o arquivo de 2 MB) a cada chamada de startMusic — era isso que pesava na
+   tela de seleção em celulares fracos. Um só elemento, um só carregamento. */
+let mp3El=null,mp3Src=null,mp3Playing=false;const mp3Failed={};
+function mp3Play(){
+  if(!mp3El)return;
+  if(seqTimer){clearInterval(seqTimer);seqTimer=null}
+  mp3Playing=true;
+  const pr=mp3El.play();if(pr&&pr.catch)pr.catch(()=>{mp3Playing=false});
+}
+function getMp3(){
+  if(mp3El)return mp3El;
+  mp3El=new Audio();mp3El.loop=true;mp3El.preload='auto';mp3El.volume=musicVol;
+  mp3El.addEventListener('error',()=>{if(mp3Src)mp3Failed[mp3Src]=true;mp3Playing=false});
+  mp3El.addEventListener('canplaythrough',()=>{if(!musicOn||MP3SRC[curTrack]!==mp3Src)return;mp3Play()});
+  return mp3El;
+}
+function tryMp3(track){
+  const src=MP3SRC[track];if(!src||mp3Failed[src])return;
+  const a=getMp3();
+  if(mp3Src===src){
+    if(musicOn&&a.paused&&a.readyState>=3)mp3Play();
+    return;
+  }
+  try{a.pause()}catch(e){}
+  mp3Playing=false;mp3Src=src;a.volume=musicVol;a.src=src;
+}
+function stopMp3(){if(mp3El){try{mp3El.pause()}catch(e){}}mp3Playing=false}
+function startMusic(track){
+  const sameTrack=curTrack===track;
+  curTrack=track;if(!musicOn)return;ensureAudio();if(!AC)return;
+  if(AC.state==='suspended')AC.resume();
+  tryMp3(track);
+  if(mp3Playing&&MP3SRC[track]&&!mp3Failed[MP3SRC[track]])return;
+  if(sameTrack&&seqTimer)return;
+  if(seqTimer)clearInterval(seqTimer);seqStep=0;nextNoteTime=AC.currentTime+.06;seqTimer=setInterval(seqTick,25);
+}
+function playNote(f){if(!musicOn)return;ensureAudio();if(AC)pluck(AC.currentTime,f,.14)}
+function sfxHit(){if(!AC||!musicOn)return;const t=AC.currentTime;noiseHit(t,.13,'lowpass',1300,.28);tom(t,150)}
+function sfxMagic(){if(!AC||!musicOn)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(940,t+.2);f.type='lowpass';f.frequency.value=2400;adsr(g,t,.12,.26);o.connect(f);f.connect(g);g.connect(master);g.connect(verbBus);o.start(t);o.stop(t+.3);pluck(t+.02,selected.mag>18?1174:880,.1)}
+function sfxSpecial(){if(!AC||!musicOn)return;const t=AC.currentTime;noiseHit(t,.5,'highpass',900,.16,.25);[293.66,349.23,440,587.33].forEach((f,i)=>pluck(t+.05+i*.02,f,.16));const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(58,t);adsr(g,t,.6,.7,.01);o.connect(g);g.connect(master);o.start(t);o.stop(t+.75)}
+function sfxJingle(){if(!AC||!musicOn)return;const t=AC.currentTime;[587.33,698.46,880,1174.66].forEach((f,i)=>pluck(t+i*.09,f,.15))}
+document.getElementById('musicBtn').onclick=function(){musicOn=!musicOn;this.textContent=musicOn?'Música: ligada':'Música: desligada';if(musicOn)startMusic(curTrack);else{if(seqTimer){clearInterval(seqTimer);seqTimer=null}stopMp3()}};
+
+/* ================= JOGO — sprites DOM ================= */
+const stageEl=document.getElementById('stage'),pEnt=document.getElementById('playerEnt'),pImg=document.getElementById('playerImg');
+const pFlip=document.createElement('div');pFlip.style.height='100%';pImg.parentNode.insertBefore(pFlip,pImg);pFlip.appendChild(pImg);
+const ETYPES={
+  coletor:{img:'assets/sprites/coletor.png',hp:48,atk:8,spd:1.5,h:'35%',pts:200},
+  seguranca:{img:'assets/sprites/seguranca.png',hp:80,atk:11,spd:1.25,h:'37%',pts:300,charger:true},
+  drone:{img:'assets/sprites/drone.png',hp:56,atk:9,spd:1.7,h:'27%',pts:250,fly:true,ranged:true},
+  boss1:{img:'assets/sprites/seguranca.png',hp:210,atk:13,spd:1.4,h:'45%',pts:600,boss:true,charger:true,name:'CAPITÃO COLETOR'},
+  boss:{img:'assets/sprites/drone.png',hp:250,atk:17,spd:1.05,h:'47%',pts:1000,fly:true,boss:true,ranged:true,name:'SENTINELA V-9'}};
+const WAVES={1:[['coletor','coletor'],['coletor','seguranca','coletor'],['coletor','boss1','seguranca','drone']],
+             2:[['coletor','drone','seguranca'],['seguranca','drone','seguranca','coletor'],['boss','coletor','drone']]};
+let G=null,overlayMode='retry';
+const keys={},touchDir={},touchAct={};
+function pos(el,x,y){el.style.left=(x/9.6)+'%';el.style.top=(y/5.4)+'%';el.style.zIndex=10+Math.round(y/10)}
+function showBanner(t,s,ms){const b=document.getElementById('banner');document.getElementById('bannerT').textContent=t;document.getElementById('bannerS').textContent=s||'';b.classList.add('show');clearTimeout(b._h);b._h=setTimeout(()=>b.classList.remove('show'),ms||1500)}
+function showOverlay(title,text,btn,mode){document.getElementById('goTitle').textContent=title;document.getElementById('goText').textContent=text;document.getElementById('goBtn').textContent=btn;overlayMode=mode;document.getElementById('goverlay').classList.add('open')}
+function hideOverlay(){document.getElementById('goverlay').classList.remove('open')}
+function updateMsg(){document.getElementById('gameMsg').innerHTML=G.stage===1?'<b>Fase 1 — Beco dos Ecos:</b> os Coletores da Vetor Ônix invadiram a Baixa do Sapateiro atrás de Liz. Nuska late ao longe. Não deixe ninguém encostar na sua família!':'<b>Fase 2 — Ponte da Baía:</b> o Portal dos Ecos abriu sobre a água roxa. Derrote a SENTINELA V-9, a mini-chefe... e preste atenção no céu no final.'}
+function clearEnemies(){if(!G)return;G.enemies.forEach(e=>e.el&&e.el.remove());G.enemies=[];G.projectiles.forEach(p=>p.el.remove());G.projectiles=[];G.parts.forEach(p=>p.el.remove());G.parts=[];if(G.eproj){G.eproj.forEach(p=>p.el.remove());G.eproj=[]}G.boss=null;document.getElementById('bossBar').classList.remove('open')}
+function newGame(mode){
+  stageEl.querySelectorAll('.ent:not(#playerEnt),.proj,.pt,.pop,.prop,.item').forEach(e=>e.remove());
+  G={mode:mode||'story',loop:0,stage:1,wave:0,score:0,paused:false,over:false,time:0,frames:0,spReady:false,freeze:0,buffer:null,swapCD:0,weapon:null,crates:[],items:[],eproj:[],boss:null,bossPhase:1,
+     player:{x:120,y:390,hp:selected.hp,maxHp:selected.hp,mp:60,sp:0,face:1,atkT:0,combo:0,block:false},
+     enemies:[],projectiles:[],parts:[],waveState:'intro'};
+  if(partnerId===selected.id)partnerId=(CHARS.find(c=>c.id!==selected.id)||CHARS[0]).id;
+  pImg.src='assets/sprites/'+selected.id+'.png';
+  document.getElementById('hudFace').src='assets/sprites/face-'+selected.id+'.jpg';
+  document.getElementById('hudName').textContent=selected.name+' · '+selected.age+' ANOS';
+  document.getElementById('stageBg').src='assets/stage-mare.jpg';
+  document.getElementById('bossBar').classList.remove('open');
+  hideOverlay();updateMsg();updateHUD();showScreen('game');setTimeout(()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>enterGameFS()))},400);startMusic('battle');
+  spawnProps();
+  showBanner(G.mode==='arcade'?'MODO ARCADE':'FASE 1',G.mode==='arcade'?'Sobreviva e some pontos — Beco dos Ecos':'Beco dos Ecos — Baixa do Sapateiro',1700);
+  const g=G;setTimeout(()=>{if(G===g&&!G.over)spawnWave()},1100);
+}
+function spawnWave(){
+  clearEnemies();G.wave++;if(G.wave<1)G.wave=1;if(G.wave>3)G.wave=3;G.waveState='fight';G.bossPhase=1;
+  const comp=((WAVES[G.stage]||{})[G.wave-1]||['coletor']).slice();
+  if(DIFF.extra&&G.wave>=2)comp.push('coletor');
+  const ramp=G.mode==='arcade'?1+G.loop*.18:1;
+  comp.forEach((type,i)=>{
+    const T=ETYPES[type],fromLeft=i%3===2;
+    const hpMax=Math.round((T.hp+(G.stage-1)*18)*DIFF.hp*ramp);
+    const en={type,x:fromLeft?70:690+i*62,y:305+Math.random()*135,hp:hpMax,maxHp:hpMax,atk:Math.round(T.atk*DIFF.atk*ramp),spd:T.spd,boss:!!T.boss,fly:!!T.fly,atkT:40+Math.random()*60,hitT:0,dying:false,grabbed:0,thrown:null,charging:0,dash:0,dashHit:false,dashDmg:null,tele:0,chargeCD:130+Math.random()*170,shotCD:120+Math.random()*90,diveCD:320+Math.random()*140};
+    const el=document.createElement('div');el.className='ent'+(en.fly?' fly':'');el.style.height=T.h;
+    el.innerHTML=`${en.boss?`<div class="etag">${T.name} · MINI-CHEFE</div>`:''}<div class="ehp"><i></i></div><div class="flip" style="height:100%"><img src="${T.img}" alt=""></div><div class="sh"></div>`;
+    stageEl.appendChild(el);en.el=el;en.flipEl=el.querySelector('.flip');en.barEl=el.querySelector('.ehp');en.fillEl=el.querySelector('.ehp i');en.imgEl=el.querySelector('img');
+    en.imgEl.style.animationDelay=(-Math.random()*1.6)+'s';
+    pos(el,en.x,en.y);G.enemies.push(en);
+    if(en.boss){G.boss=en;document.getElementById('bossName').textContent=T.name;document.getElementById('bossBar').classList.add('open');document.getElementById('bossFill').style.width='100%'}
+  });
+  document.getElementById('stageTag').textContent=`Fase ${G.stage} — ${G.stage===1?'Beco dos Ecos':'Ponte da Baía'} · Onda ${G.wave}/3`;
+  updateHUD();
+  if(G.wave>1||G.stage>1)showBanner('ONDA '+G.wave,G.boss?G.boss.type==='boss'?'A Sentinela desceu do céu':'O Capitão Coletor chegou':'Eles voltaram — segure a onda',1300);
+}
+function burst(x,y,color,n){for(let i=0;i<n;i++){const el=document.createElement('div');el.className='pt';el.style.background=color;stageEl.appendChild(el);G.parts.push({x,y,vx:(Math.random()-.5)*5.4,vy:(Math.random()-.5)*5-2.4,life:20+Math.random()*8,el})}}
+function scorePop(x,y,pts){const el=document.createElement('div');el.className='pop';el.textContent='+'+pts;el.style.left=(x/9.6)+'%';el.style.top=(y/5.4)+'%';stageEl.appendChild(el);setTimeout(()=>el.remove(),820)}
+/* ================= P0: combate, itens, dupla ================= */
+const POWS=['PÁ!','TUM!','POW!','BAM!'];
+function showPow(x,y,txt){const el=document.createElement('div');el.className='pop pow';el.textContent=txt;el.style.left=(x/9.6)+'%';el.style.top=(y/5.4)+'%';stageEl.appendChild(el);setTimeout(()=>el.remove(),820)}
+function fmtTime(f){const s=Math.floor(f/60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function rankFor(s){return s>=9500?'S':s>=7000?'A':s>=4500?'B':'C'}
+function sfxGrab(){if(!AC||!musicOn)return;const t=AC.currentTime;noiseHit(t,.16,'lowpass',700,.3);tom(t,110)}
+function sfxBreak(){if(!AC||!musicOn)return;const t=AC.currentTime;noiseHit(t,.2,'lowpass',1600,.32);noiseHit(t+.05,.12,'highpass',3000,.14)}
+function sfxPickup(){if(!AC||!musicOn)return;const t=AC.currentTime;pluck(t,659.25,.13);pluck(t+.08,987.77,.13)}
+function sfxWarn(){if(!AC||!musicOn)return;const t=AC.currentTime;[0,.14].forEach((o,i)=>{const os=AC.createOscillator(),g=AC.createGain();os.type='square';os.frequency.value=i?660:440;adsr(g,t+o,.1,.12);os.connect(g);g.connect(master);os.start(t+o);os.stop(t+o+.13)})}
+function sfxShoot(){if(!AC||!musicOn)return;const t=AC.currentTime;const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.setValueAtTime(720,t);o.frequency.exponentialRampToValueAtTime(170,t+.13);adsr(g,t,.07,.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+.15)}
+function hurtPlayer(dmg){
+  if(!G||G.over)return;const P=G.player;
+  const d=P.block?Math.max(1,Math.floor(dmg*.25)):dmg;
+  P.hp-=d;burst(P.x,P.y-54,'#F87171',5);sfxHit();
+  pEnt.classList.add('hit');setTimeout(()=>pEnt.classList.remove('hit'),130);updateHUD();
+  if(P.hp<=0){P.hp=0;G.over=true;setTimeout(()=>{
+    if(G.mode==='arcade')showOverlay('Fim de jogo',`Pontuação: ${G.score} · Rank ${rankFor(G.score)} · Tempo ${fmtTime(G.frames)}`,'Voltar à seleção','arcade-end');
+    else showOverlay('Você caiu','A Maré não desiste de ninguém. Levante e tente essa onda de novo.','Tentar de novo','retry');
+  },450)}
+}
+function fireEproj(en){
+  const P=G.player,base=Math.sign(P.x-en.x)*3.6||3.6;
+  const mk=(vx,vy)=>{const el=document.createElement('div');el.className='proj';el.style.background='radial-gradient(circle at 38% 38%,#FFF,#F87171 55%,transparent 72%)';el.style.boxShadow='0 0 18px 5px rgba(248,113,113,.8)';stageEl.appendChild(el);G.eproj.push({x:en.x,gy:en.y,vx,vy,life:180,el})};
+  mk(base,0);if(en.boss&&G.bossPhase===2){mk(base,-1.15);mk(base,1.15)}
+  sfxShoot();
+}
+function bossDive(en){en.el.classList.remove('tele');en.dash=24;en.dashDir=Math.sign(G.player.x-en.x)||1;en.dashHit=false;en.dashDmg=16;en.diveCD=300+Math.random()*160}
+function throwEnemy(en){
+  en.grabbed=0;en.el.classList.remove('grabbed');const P=G.player;
+  en.thrown={vx:P.face*(6.5+selected.grab*.22),t:30};en.hp-=12+selected.grab;en.hitT=10;G.score+=80;
+  burst(en.x,en.y-50,'#F2C14E',8);sfxHit();G.freeze=3;
+  if(en.hp<=0)killEnemy(en);updateHUD();
+}
+function spawnProps(){
+  stageEl.querySelectorAll('.prop,.item').forEach(e=>e.remove());G.crates=[];G.items=[];
+  const defs=G.stage===1?[{k:'crate',x:430,y:436},{k:'barrel',x:612,y:452},{k:'crate',x:742,y:338}]:[{k:'crate',x:360,y:352},{k:'barrel',x:545,y:330},{k:'crate',x:716,y:442}];
+  defs.forEach(d=>{const el=document.createElement('div');el.className='prop '+d.k;stageEl.appendChild(el);pos(el,d.x,d.y);G.crates.push({kind:d.k,x:d.x,y:d.y,hp:d.k==='crate'?24:14,el,broken:false})});
+}
+function breakProp(c){
+  c.broken=true;c.el.remove();
+  if(c.kind==='barrel')explode(c.x,c.y);
+  else{burst(c.x,c.y-30,'#D6A05A',12);sfxBreak();dropItem(c.x,c.y)}
+}
+function dropItem(x,y){
+  const kind=Math.random()<.5?'food':'weapon';
+  const el=document.createElement('div');el.className='item '+kind;el.textContent=kind==='food'?'+':'★';stageEl.appendChild(el);pos(el,x,y);
+  G.items.push({kind,x,y,el});
+}
+function pickItem(it){
+  const P=G.player;
+  if(it.kind==='food'){P.hp=Math.min(P.maxHp,P.hp+34);showPow(P.x,P.y-104,'+ VIDA')}
+  else{G.weapon={dur:10};showPow(P.x,P.y-104,'BASTÃO!')}
+  sfxPickup();updateHUD();
+}
+function explode(x,y){
+  const fl=document.getElementById('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+  stageEl.classList.remove('shake');void stageEl.offsetWidth;stageEl.classList.add('shake');
+  burst(x,y-30,'#FB923C',26);burst(x,y-30,'#F2C14E',16);sfxSpecial();
+  G.enemies.forEach(en=>{if(!en.dying&&Math.abs(en.x-x)<118&&Math.abs(en.y-y)<70){en.hp-=60;en.hitT=12;if(en.hp<=0)killEnemy(en)}});
+  const P=G.player;if(Math.abs(P.x-x)<92&&Math.abs(P.y-y)<60)hurtPlayer(10);
+}
+function doSwap(){
+  if(!G||G.paused||G.over)return;
+  if(G.swapCD>0){toast('A dupla ainda está se recuperando...');return}
+  const cur=selected,nxt=CHARS.find(c=>c.id===partnerId);
+  if(!nxt||nxt===cur)return;
+  partnerId=cur.id;selected=nxt;G.swapCD=300;const P=G.player;
+  pImg.src='assets/sprites/'+nxt.id+'.png';
+  document.getElementById('hudFace').src='assets/sprites/face-'+nxt.id+'.jpg';
+  document.getElementById('hudName').textContent=nxt.name+' · '+nxt.age+' ANOS';
+  burst(P.x,P.y-56,nxt.color,18);sfxPickup();
+  G.enemies.forEach(en=>{if(!en.dying&&Math.abs(en.x-P.x)<96&&Math.abs(en.y-P.y)<52){en.hp-=nxt.atk;en.hitT=9;en.el.classList.add('hit');setTimeout(()=>en.el.classList.remove('hit'),110);if(en.hp<=0)killEnemy(en)}});
+  toast(nxt.name+' entrou na luta!');updateHUD();
+}
+function doAction(a){
+  if(!G||G.paused||G.over)return;const P=G.player;ensureAudio();
+  if(a==='atk'){
+    const held=G.enemies.find(e=>e.grabbed>0);
+    if(held){throwEnemy(held);return}
+    if(P.atkT>0){G.buffer={a:'atk',exp:G.time+9};return}
+    const g=G.enemies.find(e=>!e.dying&&!e.boss&&!e.thrown&&Math.abs(e.x-P.x)<48&&Math.abs(e.y-P.y)<30);
+    if(g){g.grabbed=55;g.el.classList.add('grabbed');P.atkT=12;sfxGrab();showPow(g.x,g.y-96,'SEGURA!');return}
+    P.atkT=15;P.combo=(P.combo+1)%3;
+    const dmg=selected.atk+(P.combo===2?8:0)+(G.weapon?9:0),reach=88*selected.reach;let hitAny=false;
+    pEnt.classList.remove('lunge','atkp');void pEnt.offsetWidth;pEnt.classList.add('lunge','atkp');setTimeout(()=>pEnt.classList.remove('atkp'),210);
+    G.enemies.forEach(en=>{if(!en.dying&&!en.grabbed&&Math.abs(en.x-P.x)<reach&&Math.abs(en.y-P.y)<46){en.hp-=dmg;en.hitT=9;en.x+=P.face*13;hitAny=true;en.el.classList.add('hit');setTimeout(()=>en.el.classList.remove('hit'),110);burst(en.x,en.y-58,'#F2C14E',6);showPow(en.x+(Math.random()*30-15),en.y-96,POWS[Math.floor(Math.random()*POWS.length)]);if(en.hp<=0)killEnemy(en)}});
+    G.crates.forEach(c=>{if(!c.broken&&Math.abs(c.x-P.x)<reach&&Math.abs(c.y-P.y)<48){c.hp-=dmg;hitAny=true;burst(c.x,c.y-40,'#D6A05A',5);if(c.hp<=0)breakProp(c)}});
+    if(hitAny){G.score+=50;P.sp=Math.min(100,P.sp+7);P.mp=Math.min(100,P.mp+4);sfxHit();G.freeze=P.combo===2?5:3;if(P.combo===2){stageEl.classList.remove('shake');void stageEl.offsetWidth;stageEl.classList.add('shake')}
+      if(G.weapon){G.weapon.dur--;if(G.weapon.dur<=0){G.weapon=null;showPow(P.x,P.y-112,'QUEBROU!');sfxBreak()}}
+      updateHUD()}
+  }
+  if(a==='mag'&&P.mp>=25){P.mp-=25;const el=document.createElement('div');el.className='proj';el.style.background=`radial-gradient(circle at 38% 38%,#FFF,${selected.color} 55%,transparent 72%)`;el.style.boxShadow=`0 0 22px 6px ${selected.color}`;stageEl.appendChild(el);G.projectiles.push({x:P.x+P.face*34,y:P.y-62,vx:P.face*7.4,life:52,el});sfxMagic()}
+  if(a==='spe'&&P.sp>=100){
+    P.sp=0;G.spReady=false;const fl=document.getElementById('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+    stageEl.classList.remove('shake');void stageEl.offsetWidth;stageEl.classList.add('shake');
+    G.enemies.forEach(en=>{if(!en.dying){en.hp-=55;en.hitT=14;en.el.classList.add('hit');setTimeout(()=>en.el.classList.remove('hit'),140);burst(en.x,en.y-58,'#C4B5FD',12)}});
+    burst(P.x,P.y-60,'#F2C14E',26);showBanner(selected.special,selected.frase,1350);sfxSpecial();
+  }
+}
+function killEnemy(en){
+  en.dying=true;const pts=ETYPES[en.type].pts;G.score+=pts;scorePop(en.x,en.y-90,pts);burst(en.x,en.y-46,'#F2C14E',16);
+  en.el.classList.add('die');const el=en.el;setTimeout(()=>el.remove(),500);
+  if(en===G.boss){G.boss=null;document.getElementById('bossBar').classList.remove('open');showBanner('MINI-CHEFE CAIU','+'+pts+' PTS',1300)}
+  updateHUD();
+}
+function updateHUD(){
+  if(!G)return;const P=G.player;
+  document.getElementById('hpBar').style.width=Math.max(0,P.hp/P.maxHp*100)+'%';
+  document.querySelector('.bar.hp').classList.toggle('low',P.hp/P.maxHp<.3);
+  document.getElementById('mpBar').style.width=P.mp+'%';
+  document.getElementById('spBar').style.width=P.sp+'%';
+  document.getElementById('spWrap').classList.toggle('ready',P.sp>=100);
+  document.getElementById('hudScore').textContent=G.score+' PTS';
+  document.getElementById('hudTime').textContent='TEMPO '+fmtTime(G.frames);
+  document.querySelectorAll('#wavePips i').forEach((d,i)=>d.classList.toggle('on',i<G.wave));
+  const wc=document.getElementById('wchip');
+  if(G.weapon){wc.textContent='BASTÃO · durabilidade '+G.weapon.dur;wc.classList.add('on');document.getElementById('playerWep').style.display='block'}
+  else{wc.classList.remove('on');document.getElementById('playerWep').style.display='none'}
+  if(G.boss&&!G.boss.dying)document.getElementById('bossFill').style.width=Math.max(0,G.boss.hp/G.boss.maxHp*100)+'%';
+}
+function update(){
+  if(!G||G.paused||G.over)return;
+  if(G.freeze>0){G.freeze--;return}
+  G.time++;G.frames++;const P=G.player,pad=pollPad();
+  if(G.swapCD>0)G.swapCD--;
+  if(G.buffer){if(G.time<=G.buffer.exp&&P.atkT<=0){const ba=G.buffer.a;G.buffer=null;doAction(ba)}else if(G.time>G.buffer.exp)G.buffer=null}
+  const left=keys['arrowleft']||keys['a']||touchDir.left||pad.left,right=keys['arrowright']||keys['d']||touchDir.right||pad.right,
+        up=keys['arrowup']||keys['w']||touchDir.up||pad.up,down=keys['arrowdown']||keys['s']||touchDir.down||pad.down;
+  P.block=!!(keys['k']||touchAct.def||pad.def);
+  pEnt.classList.toggle('blocking',P.block);
+  let moving=false;
+  if(!P.block){
+    const jm=Math.hypot(joyVec.x,joyVec.y),sf=jm>.12?Math.min(1,.35+jm*.75):1,sp=selected.spd*sf;
+    if(left){P.x-=sp;P.face=-1;moving=true} if(right){P.x+=sp;P.face=1;moving=true}
+    if(up){P.y-=sp*.72;moving=true} if(down){P.y+=sp*.72;moving=true}
+  }
+  P.x=Math.max(34,Math.min(926,P.x));P.y=Math.max(264,Math.min(480,P.y));
+  pEnt.classList.toggle('walk',moving);
+  pFlip.style.transform=P.face===1?'none':'scaleX(-1)';
+  pos(pEnt,P.x,P.y);
+  if((keys['j']&&!prevKeys.j)||(pad.atk&&!padPrev.atk))doAction('atk');
+  if((keys['l']&&!prevKeys.l)||(pad.mag&&!padPrev.mag))doAction('mag');
+  if((keys['u']&&!prevKeys.u)||(pad.spe&&!padPrev.spe))doAction('spe');
+  prevKeys={j:!!keys['j'],l:!!keys['l'],u:!!keys['u']};
+  padPrev=pad;
+  if(P.atkT>0)P.atkT--;
+  P.sp=Math.min(100,P.sp+.05);P.mp=Math.min(100,P.mp+.12);
+  if(P.sp>=100&&!G.spReady){G.spReady=true;toast('Nuska latiu: ESPECIAL PRONTO — aperte ESP!')}
+  // projéteis
+  G.projectiles=G.projectiles.filter(pr=>{
+    pr.x+=pr.vx;pr.life--;pos(pr.el,pr.x,pr.y+62);pr.el.style.zIndex=45;
+    G.enemies.forEach(en=>{if(!en.dying&&Math.abs(en.x-pr.x)<38&&Math.abs(en.y-(pr.y+62))<52){en.hp-=selected.mag;en.hitT=9;pr.life=0;en.el.classList.add('hit');setTimeout(()=>en.el.classList.remove('hit'),110);burst(en.x,en.y-56,selected.color,8);sfxHit()}});
+    if(pr.life<=0){pr.el.remove();return false}return true;
+  });
+  // inimigos
+  G.enemies.forEach(en=>{
+    if(en.dying)return;
+    if(en.hitT>0)en.hitT--;
+    const dx=P.x-en.x,dy=P.y-en.y,T=ETYPES[en.type];
+    if(en.grabbed>0){en.x=P.x+P.face*44;en.y=P.y;en.grabbed--;pos(en.el,en.x,en.y);if(en.grabbed===0)throwEnemy(en);return}
+    if(en.thrown){
+      en.x+=en.thrown.vx;en.thrown.t--;
+      G.enemies.forEach(o=>{if(o!==en&&!o.dying&&!o.grabbed&&Math.abs(o.x-en.x)<42&&Math.abs(o.y-en.y)<42){o.hp-=12;o.hitT=9;o.x+=Math.sign(en.thrown.vx)*16;o.el.classList.add('hit');setTimeout(()=>o.el.classList.remove('hit'),110);burst(o.x,o.y-52,'#F2C14E',6);if(o.hp<=0)killEnemy(o)}});
+      pos(en.el,en.x,en.y);if(en.thrown.t<=0)en.thrown=null;if(en.hp<=0)killEnemy(en);return;
+    }
+    if(en.charging>0){en.charging--;pos(en.el,en.x,en.y);if(en.charging===0){en.dash=20;en.dashDir=Math.sign(dx)||1;en.dashHit=false;en.el.classList.remove('tele')}return}
+    if(en.dash>0){
+      en.dash--;en.x+=en.dashDir*6.4;
+      if(!en.dashHit&&Math.abs(P.x-en.x)<46&&Math.abs(P.y-en.y)<32){en.dashHit=true;hurtPlayer(en.dashDmg||en.atk+3)}
+      pos(en.el,en.x,en.y);if(en.dash===0){en.chargeCD=190+Math.random()*130;en.dashDmg=null}return;
+    }
+    if(en.tele>0){en.tele--;pos(en.el,en.x,en.y);if(en.tele===0)bossDive(en);return}
+    if(T.charger&&en.chargeCD<=0&&Math.abs(dy)<22&&Math.abs(dx)>120&&Math.abs(dx)<255){en.charging=42;en.el.classList.add('tele');sfxWarn();return}
+    if(en.chargeCD>0)en.chargeCD--;
+    if(T.ranged){
+      if(Math.abs(dx)<135)en.x-=Math.sign(dx)*en.spd*.8;else if(Math.abs(dx)>215)en.x+=Math.sign(dx)*en.spd*.7;
+      if(Math.abs(dy)>14)en.y+=Math.sign(dy)*en.spd*.6;
+      en.shotCD--;if(en.shotCD<=0){en.shotCD=(en.boss&&G.bossPhase===2)?95:165+Math.random()*70;fireEproj(en)}
+    }else{
+      if(Math.abs(dx)>56)en.x+=Math.sign(dx)*en.spd;
+      else if(Math.abs(dy)>12)en.y+=Math.sign(dy)*en.spd*.72;
+      else{
+        en.atkT--;
+        if(en.atkT<=0){en.atkT=72+Math.random()*48;en.el.classList.remove('lunge');void en.el.offsetWidth;en.el.classList.add('lunge');hurtPlayer(en.atk)}
+      }
+    }
+    if(en.boss&&en.type==='boss'&&G.bossPhase===2){en.diveCD--;if(en.diveCD<=0&&en.tele===0){en.tele=48;en.el.classList.add('tele');sfxWarn();showPow(en.x,en.y-140,'!')}}
+    en.x=Math.max(30,Math.min(930,en.x));en.y=Math.max(262,Math.min(482,en.y));
+    en.el.classList.toggle('walk',!en.fly&&(Math.abs(dx)>58||Math.abs(dy)>16));
+    en.flipEl.style.transform=en.x<P.x?'scaleX(-1)':'none';
+    pos(en.el,en.x,en.y);
+    if(en.hp<en.maxHp){en.barEl.style.display='block';en.fillEl.style.width=Math.max(0,en.hp/en.maxHp*100)+'%'}
+    if(en.boss&&G.bossPhase===1&&en.hp<=en.maxHp/2){G.bossPhase=2;en.spd*=1.35;showBanner(ETYPES[en.type].name,'SOBRECARGA — FASE 2!',1500);sfxWarn();burst(en.x,en.y-60,'#F87171',18)}
+    if(en.hp<=0)killEnemy(en);
+  });
+  G.enemies=G.enemies.filter(e=>!e.dying);
+  // projéteis inimigos
+  G.eproj=G.eproj.filter(pr=>{
+    pr.x+=pr.vx;pr.gy+=pr.vy;pr.life--;pos(pr.el,pr.x,pr.gy-52);pr.el.style.zIndex=45;
+    if(Math.abs(P.x-pr.x)<30&&Math.abs(P.y-pr.gy)<42){hurtPlayer(8);pr.life=0}
+    if(pr.life<=0){pr.el.remove();return false}return true;
+  });
+  // itens no chão
+  G.items=G.items.filter(it=>{
+    if(Math.abs(P.x-it.x)<36&&Math.abs(P.y-it.y)<34){pickItem(it);it.el.remove();return false}return true;
+  });
+  // partículas
+  G.parts=G.parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.life--;pos(p.el,p.x,p.y);p.el.style.opacity=Math.max(0,p.life/24);if(p.life<=0){p.el.remove();return false}return true});
+  // fim da onda
+  if(G.enemies.length===0&&G.waveState==='fight'){
+    G.waveState='clear';
+    if(G.mode==='arcade'){
+      if(G.wave<3){
+        P.hp=Math.min(P.maxHp,P.hp+14);sfxJingle();showBanner('ONDA VENCIDA','Modo Arcade — próxima onda',1100);updateHUD();
+        const g=G;setTimeout(()=>{if(G===g&&!G.over&&G.waveState==='clear')spawnWave()},1150);
+      }else{
+        G.stage=G.stage===1?2:1;if(G.stage===1)G.loop++;G.wave=0;P.hp=Math.min(P.maxHp,P.hp+20);
+        document.getElementById('stageBg').src=G.stage===1?'assets/stage-mare.jpg':'assets/stage-baia.jpg';updateMsg();startMusic(G.stage===1?'battle':'boss');spawnProps();
+        showBanner(G.stage===1?'Beco dos Ecos':'Ponte da Baía','Modo Arcade — rodada '+(G.loop+1),1500);
+        const g=G;setTimeout(()=>{if(G===g&&!G.over)spawnWave()},1300);
+      }
+    }else if(G.wave<3){
+      P.hp=Math.min(P.maxHp,P.hp+22);sfxJingle();showBanner('ONDA VENCIDA','+ vida — respira, família',1300);updateHUD();
+      const g=G;setTimeout(()=>{if(G===g&&!G.over&&G.waveState==='clear')spawnWave()},1250);
+    }else if(G.stage===1){
+      G.stage=2;G.wave=0;document.getElementById('stageBg').src='assets/stage-baia.jpg';updateMsg();startMusic('boss');spawnProps();
+      showBanner('FASE 2','Ponte da Baía — o Portal dos Ecos abriu',1800);
+      const g=G;setTimeout(()=>{if(G===g&&!G.over)spawnWave()},1400);
+    }else{
+      G.over=true;
+      document.getElementById('endStats').textContent=`Pontuação final: ${G.score} · Tempo: ${fmtTime(G.frames)} · Rank: ${rankFor(G.score)} — jogue de novo com outro herói!`;
+      showBanner('DEMO COMPLETA','Mas alguém estava colecionando...',1700);
+      setTimeout(()=>{showScreen('end');startMusic('select')},1600);
+    }
+  }
+}
+let loopPrev={};
+function loop(){
+  const pd=pollPad();
+  if(pd.start&&!loopPrev.start&&G&&!G.over){if(G.paused){G.paused=false;hideOverlay()}else{G.paused=true;showOverlay('Pausado','Respire. A Maré espera.','Continuar','resume')}}
+  if(pd.swap&&!loopPrev.swap)doSwap();
+  loopPrev=pd;update();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ================= INPUT ================= */
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(document.getElementById('screen-game').classList.contains('active')&&e.key.startsWith('Arrow'))e.preventDefault();if((k==='t'||k==='i')&&!e.repeat)doSwap();if((k==='p'||k==='escape')&&!e.repeat&&G&&!G.over){G.paused=!G.paused;if(G.paused)showOverlay('Pausado','Respire. A Maré espera.','Continuar','resume');else hideOverlay()}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;const on=e=>{e.preventDefault();touchDir[d]=true};const off=()=>{touchDir[d]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('mousedown',on);b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off)});
+document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;const on=e=>{e.preventDefault();touchAct[a]=true;doAction(a)};const off=()=>{touchAct[a]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('mousedown',on);b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mouseup',off)});
+let padIndex=null,padPrev={},prevKeys={};
+addEventListener('gamepadconnected',e=>{padIndex=e.gamepad.index;const s=document.getElementById('padStatus');if(s)s.textContent='conectado: '+e.gamepad.id.slice(0,34);toast('Controle conectado!')});
+function pollPad(){if(padIndex===null)return{};const p=navigator.getGamepads&&navigator.getGamepads()[padIndex];if(!p)return{};const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed);const ax=p.axes[0]||0,ay=p.axes[1]||0;return{left:ax<-.28||b(14),right:ax>.28||b(15),up:ay<-.28||b(12),down:ay>.28||b(13),atk:b(0),def:b(1),mag:b(2),spe:b(3),swap:b(4)||b(5),start:b(9)}}
+/* joystick virtual */
+const joyEl=document.getElementById('joy'),joyKnob=document.getElementById('joyKnob');
+let joyId=null,joyVec={x:0,y:0};
+function joySet(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}joyVec={x:dx,y:dy};joyKnob.style.transform=`translate(calc(-50% + ${dx*32}px),calc(-50% + ${dy*32}px))`;touchDir.left=dx<-.35;touchDir.right=dx>.35;touchDir.up=dy<-.35;touchDir.down=dy>.35}
+function joyReset(){joyId=null;joyVec={x:0,y:0};joyKnob.style.transform='translate(-50%,-50%)';touchDir.left=touchDir.right=touchDir.up=touchDir.down=false}
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;try{joyEl.setPointerCapture(joyId)}catch(err){} joySet(e);e.preventDefault()});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joySet(e)});
+joyEl.addEventListener('pointerup',e=>{if(e.pointerId===joyId)joyReset()});
+joyEl.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)joyReset()});
+function resetInputs(){for(const k in keys)keys[k]=false;for(const k in touchDir)touchDir[k]=false;for(const k in touchAct)touchAct[k]=false;joyReset()}
+addEventListener('blur',resetInputs);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInputs()});
+document.getElementById('swapBtn').onclick=()=>doSwap();
+document.getElementById('startGame').onclick=()=>launchGame('story');
+document.getElementById('pauseBtn').onclick=()=>{if(!G||G.over)return;G.paused=!G.paused;if(G.paused)showOverlay('Pausado','Respire. A Maré espera.','Continuar','resume');else hideOverlay()};
+document.getElementById('restartBtn').onclick=()=>{if(!G)return;G.player.hp=G.player.maxHp;G.player.mp=60;G.over=false;G.paused=false;hideOverlay();G.wave=Math.max(0,G.wave-1);spawnWave();updateHUD()};
+document.getElementById('backSelect').onclick=()=>{if(G){G.paused=true;hideOverlay()}showScreen('select');startMusic('select')};
+document.getElementById('goBtn').onclick=()=>{hideOverlay();if(!G)return;if(overlayMode==='resume'){G.paused=false}else if(overlayMode==='arcade-end'){showScreen('select');startMusic('select')}else{G.player.hp=G.player.maxHp;G.over=false;G.wave=Math.max(0,G.wave-1);spawnWave();updateHUD()}};
+/* ================= PITCH DO INVESTIDOR ================= */
+const PITCH_MD=`# ECOS DO AMANHÃ — HERDEIROS DA MARÉ · PITCH DA DEMO
+
+## O jogo
+Beat 'em up 2.5D anos 90 (Final Fight, Cadillacs and Dinosaurs, Marvel Cosmic Invasion) protagonizado por 4 irmãos negros do Complexo da Maré (RJ) numa Terra paralela em 2099. A força do mundo são os ECOS: a energia astral das lembranças dos antepassados — memória e legado como superpoder.
+
+## O que a demo jogável já entrega
+- 4 heróis com arquétipos distintos (capoeira, força, alcance/cura, velocidade/tecno-magia) e sistema de dupla com troca em combate
+- 2 fases completas (Beco dos Ecos e Ponte da Baía), 3 ondas por fase, 2 mini-chefes em 2 fases
+- Agarrão e arremesso, itens quebráveis, bastão com durabilidade, barris explosivos, dificuldade em 3 níveis e Modo Arcade
+- Abertura animada, abertura em quadrinhos e cena pós-créditos com o vilão
+- Controles: toque, teclado e gamepad arcade USB OTG; tela cheia em paisagem no celular
+
+## A história (fechada em 4 atos)
+A Vetor Ônix apaga lembranças de bairros inteiros. O vilão, o Colecionador, é um fragmento do pai dos heróis, partido na noite do Apagão — ele não é destruído no final: é lembrado de volta. Bíblia Master completa acompanha a demo.
+
+## Diferenciais
+Representatividade negra e brasileira como núcleo (não como cenário), tema universal (memória de família), estética pixel art preto/roxo/dourado e trilha afrobeat/funk carioca/boom bap.
+
+## Roadmap
+Fase 3 Linha Vermelha · co-op local 2P · Nuska jogável · dublagem PT-BR · Temporada 2 em Soweto.
+`;
+document.getElementById('dlPitch').onclick=()=>{const b=new Blob([PITCH_MD],{type:'text/markdown'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ECOS_DO_AMANHA_Pitch_Investidor.md';a.click();toast('Pitch baixado!')};
+document.getElementById('fsBtn').onclick=()=>{enterGameFS();toast('Tela cheia em paisagem — bom jogo!')};
+document.getElementById('volSlider').addEventListener('input',function(){musicVol=this.value/100;if(master)master.gain.value=.9*musicVol;if(mp3El)mp3El.volume=musicVol});
+addEventListener('pointerdown',()=>{if(!G&&musicOn&&!document.getElementById('cineOverlay').classList.contains('open')&&!document.getElementById('videoIntro').classList.contains('open'))startMusic('select')},{once:true});
+
+/* ================= ABERTURA ANIMADA ================= */
+const CINE=[
+{bg:'assets/stage-baia.jpg',chars:[],cap:'Rio de Janeiro, 2099 — uma Terra paralela. Na noite em que a Baía de Guanabara brilhou roxa, os Ecos acordaram.',dur:5200},
+{bg:'assets/stage-mare.jpg',chars:['akin','amora','flora','liz'],cap:'Quatro irmãos da Maré — Akin, Amora, Flora e Liz — herdam a guarda dos ECOS: a energia astral de tudo que os antepassados viveram.',dur:5600},
+{bg:'assets/stage-baia.jpg',chars:['coletor','seguranca','drone'],cap:'A Vetor Ônix, que compra e apaga lembranças de bairros inteiros, mandou Coletores e drones atrás da caçula: Liz ouve os Ecos dentro das máquinas, como o pai ouvia.',dur:5800},
+{bg:'assets/stage-baia.jpg',chars:['ezequiel'],cap:'E nas sombras da Torre Ônix, alguém coleciona o que o mundo lembra... e sorri como quem quase lembrou de alguma coisa.',dur:5400},
+{title:true,bg:'assets/stage-mare.jpg',chars:[],cap:'',dur:4200}];
+let cineTimers=[];
+function cineStep(i){
+  if(i>=CINE.length){closeCine();return}
+  const s=CINE[i],bg=document.getElementById('cineBg');
+  bg.classList.remove('anim');void bg.offsetWidth;bg.src=s.bg;bg.classList.add('anim');
+  document.getElementById('cineChars').innerHTML=(s.chars||[]).map(c=>`<img src="assets/sprites/${c}.png" alt="">`).join('');
+  document.getElementById('cineTitle').classList.toggle('show',!!s.title);
+  const cap=document.getElementById('cineCap');cap.textContent=s.cap;cap.style.display=s.cap?'block':'none';
+  document.getElementById('cineProg').style.width=Math.round((i+1)/CINE.length*100)+'%';
+  cineTimers.push(setTimeout(()=>cineStep(i+1),s.dur));
+}
+function openCine(){
+  ensureAudio();if(musicOn)startMusic('cine');
+  const o=document.getElementById('cineOverlay');o.classList.add('open');o.setAttribute('aria-hidden','false');
+  cineTimers.forEach(clearTimeout);cineTimers=[];cineStep(0);
+}
+function closeCine(){
+  cineTimers.forEach(clearTimeout);cineTimers=[];
+  const o=document.getElementById('cineOverlay');o.classList.remove('open');o.setAttribute('aria-hidden','true');
+  showScreen('select');startMusic('select');
+}
+document.getElementById('watchCine').onclick=openCine;
+document.getElementById('watchCine2').onclick=openCine;
+document.getElementById('cineSkip').onclick=closeCine;
+
+/* ================= VÍDEO DE INTRODUÇÃO =================
+   Toca antes dos quadrinhos ao abrir o jogo. Se o arquivo falhar ou o
+   autoplay for bloqueado, o botão Pular (ou tocar no vídeo) resolve —
+   a tela de quadrinhos nunca fica presa atrás do vídeo. */
+const vidOverlay=document.getElementById('videoIntro'),vidEl=document.getElementById('introVideo');
+let vidClosed=false;
+function closeVideoIntro(){
+  if(vidClosed)return;vidClosed=true;
+  try{vidEl.pause()}catch(e){}
+  vidOverlay.classList.remove('open');vidOverlay.setAttribute('aria-hidden','true');
+}
+function tryPlayVideo(){const pr=vidEl.play();if(pr&&pr.catch)pr.catch(()=>{})}
+vidEl.addEventListener('ended',closeVideoIntro);
+vidEl.addEventListener('error',closeVideoIntro,true);
+vidEl.addEventListener('click',()=>{if(vidEl.paused)tryPlayVideo()});
+document.getElementById('vidSkip').onclick=closeVideoIntro;
+document.getElementById('vidSound').onclick=function(){vidEl.muted=!vidEl.muted;this.textContent=vidEl.muted?'Som: desligado':'Som: ligado';if(vidEl.paused)tryPlayVideo()};
+tryPlayVideo();
+renderPanel();
+</script>
+</body>
+</html>
