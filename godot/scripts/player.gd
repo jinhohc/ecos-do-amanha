@@ -39,7 +39,7 @@ var is_blocking := false
 var is_grabbing := false
 var alive := true
 
-var _sprite: Sprite2D
+var _sprite: AnimatedSprite2D
 var _shadow: Polygon2D
 var _anim: AnimationPlayer
 var _hitbox: Area2D
@@ -78,15 +78,18 @@ func setup(hero_data: Dictionary, game: Node) -> void:
 	_shadow.position = Vector2(0, 92)
 	add_child(_shadow)
 
-	_sprite = Sprite2D.new()
+	# v0.2.1 — sprite sheets de verdade: AnimatedSprite2D com quadros de
+	# idle, andar, ataque 1-3, magia, especial e dano, todos com a mesma
+	# altura de referência (canvas 256, pés na mesma linha) — sem mais
+	# um PNG único deslizando. Se a folha não existir, o PNG único vira
+	# o único quadro de todas as animações (fallback seguro).
+	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "HeroSprite" # nome fixo: o AnimationPlayer resolve por ele.
-	var tex: Texture2D = load("res://assets/sprites/%s.png" % hero["id"])
-	_sprite.texture = tex
-	# Normaliza a altura do sprite para a mesma referência em todos os heróis.
-	var h: float = tex.get_height()
-	if h > 0.0:
-		var s: float = TARGET_SPRITE_HEIGHT / h
-		_sprite.scale = Vector2(s, s)
+	_sprite.sprite_frames = _build_sprite_frames(String(hero["id"]))
+	_sprite.play("idle")
+	# Frames em canvas 256x256 com os pés na base: mesma escala p/ todos.
+	var s: float = TARGET_SPRITE_HEIGHT / 256.0
+	_sprite.scale = Vector2(s, s)
 	_sprite.position = Vector2(0, 0)
 	add_child(_sprite)
 
@@ -114,6 +117,38 @@ func setup(hero_data: Dictionary, game: Node) -> void:
 	add_child(_hitbox)
 
 	_build_animations()
+
+func _build_sprite_frames(hero_id: String) -> SpriteFrames:
+	# Folha 4x2 recortada e normalizada: [idle, walk1, walk2, attack1,
+	# attack2, attack3, magic, hurt]. O especial reusa o quadro de magia.
+	var sf := SpriteFrames.new()
+	var anims := {
+		"idle": [0], "walk": [1, 2], "attack1": [3], "attack2": [4],
+		"attack3": [5], "magic": [6], "special": [6], "hurt": [7],
+	}
+	var fps := {"idle": 2, "walk": 8, "attack1": 14, "attack2": 14,
+		"attack3": 14, "magic": 10, "special": 10, "hurt": 8}
+	for anim_name in anims:
+		sf.add_animation(anim_name)
+		sf.set_animation_loop(anim_name, anim_name == "idle" or anim_name == "walk")
+		sf.set_animation_speed(anim_name, float(fps[anim_name]))
+		for fi in anims[anim_name]:
+			var path := "res://assets/sprites/sheets/%s/frame_%d.png" % [hero_id, fi]
+			var tex: Texture2D
+			if ResourceLoader.exists(path):
+				tex = load(path)
+			else:
+				tex = load("res://assets/sprites/%s.png" % hero_id)
+			sf.add_frame(anim_name, tex)
+	return sf
+
+func _play_sprite_anim(anim_name: String) -> void:
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	if not _sprite.sprite_frames.has_animation(anim_name):
+		return
+	if _sprite.animation != anim_name or not _sprite.is_playing():
+		_sprite.play(anim_name)
 
 func _build_animations() -> void:
 	# AnimationPlayer criado em código: 3 golpes do combo.
@@ -156,16 +191,19 @@ func _build_animations() -> void:
 	lib.add_animation("hurt", hit_anim)
 
 func _hitbox_on() -> void:
-	_hitbox.monitoring = true
+	# Ligar/desligar fora do passo de física: mudar monitoring no meio
+	# do flush de física é erro no Android e pode derrubar o jogo.
+	_hitbox.set_deferred("monitoring", true)
 
 func _hitbox_off() -> void:
-	_hitbox.monitoring = false
+	_hitbox.set_deferred("monitoring", false)
 
 func _swing_hit() -> void:
 	# Chamado no quadro Active da animação de ataque: um golpe, uma
 	# única aplicação de dano (a lista por golpe fica no game).
-	if _game != null:
-		_game.player_attack(self, attack_power + (_pending_combo - 1) * 3, reach, _pending_combo)
+	if _game == null or not is_instance_valid(_game):
+		return
+	_game.player_attack(self, attack_power + (_pending_combo - 1) * 3, reach, _pending_combo)
 
 func set_touch_move(v: Vector2) -> void:
 	_touch_move = v
@@ -229,7 +267,11 @@ func _physics_process(delta: float) -> void:
 	position.x = clampf(position.x, WALL_LEFT, WALL_RIGHT)
 	position.y = clampf(position.y, FLOOR_TOP, FLOOR_BOTTOM)
 
-	# Animação por código sobre o PNG único (fora do AnimationPlayer).
+	# Sprite sheets (v0.2.1): troca de quadros de verdade — andar e parado
+	# quando não está atacando, esquivando ou tomando dano. O
+	# AnimationPlayer continua só com o timing da hitbox (quadros Active).
+	if _attack_timer <= 0.0 and _dodge_timer <= 0.0 and _hit_flash <= 0.0:
+		_play_sprite_anim("walk" if moving else "idle")
 	if not _anim.is_playing():
 		var bob := sin(_bob_time) * (5.0 if moving else 2.5)
 		_sprite.position = Vector2(facing * _lunge * 26.0, bob)
@@ -263,12 +305,20 @@ func _try_attack() -> void:
 		_attack_cooldown = 0.45
 		_lunge = 1.0
 		return
+	# Combo de 3 golpes e volta ao 1º: antes o contador crescia sem limite
+	# e pedia animações attack4, attack5... que não existem — o golpe
+	# parava de dar dano e o log enchia de erros (bug achado no teste
+	# de estresse com 30 ataques). É o principal suspeito do travamento/
+	# fechamento que o Jinho viu depois de 5-6 ataques no celular.
 	_combo = _combo + 1 if _combo_window > 0.0 else 1
+	if _combo > 3:
+		_combo = 1
 	_combo_window = 0.45
 	_attack_cooldown = 0.32
 	_attack_timer = 0.22
 	_lunge = 1.0
 	_pending_combo = _combo
+	_play_sprite_anim("attack%d" % _combo)
 	_anim.play("attack%d" % _combo)
 
 func _try_magic() -> void:
@@ -277,6 +327,7 @@ func _try_magic() -> void:
 	_attack_cooldown = 0.6
 	_attack_timer = 0.3
 	_lunge = 0.6
+	_play_sprite_anim("magic")
 	if _game == null:
 		return
 	# P0-2: a magia é diferente por irmão.
@@ -295,6 +346,7 @@ func _try_special() -> void:
 		return
 	special_meter = 0.0
 	special_changed.emit(special_meter)
+	_play_sprite_anim("special")
 	if _game != null:
 		_game.player_special(self)
 
@@ -319,6 +371,7 @@ func take_damage(amount: int) -> void:
 		_invuln = 0.6
 	hp = maxi(0, hp - amount)
 	_hit_flash = 0.25
+	_play_sprite_anim("hurt")
 	_anim.play("hurt")
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0:

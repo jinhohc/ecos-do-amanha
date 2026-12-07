@@ -21,7 +21,7 @@ var points := 200
 var phase := 1
 var phase_count := 1
 
-var _sprite: Sprite2D
+var _sprite: AnimatedSprite2D
 var _shadow: Polygon2D
 var _target: Node2D = null
 var _game: Node = null
@@ -66,14 +66,28 @@ func setup(enemy_data: Dictionary, game: Node, target: Node2D) -> void:
 	_shadow.position = Vector2(0, 86)
 	add_child(_shadow)
 
-	_sprite = Sprite2D.new()
-	var tex: Texture2D = load("res://assets/sprites/%s.png" % _sprite_name())
-	_sprite.texture = tex
+	# v0.2.1 — sprite sheets de verdade: quadros idle/attack da folha de
+	# inimigos (coletor/seguranca/drone), virados para a direita e com a
+	# mesma altura de referência. Fallback para o PNG único se faltar.
+	_sprite = AnimatedSprite2D.new()
+	var base := _sprite_name()
+	var sf := SpriteFrames.new()
+	for anim_name in ["idle", "attack"]:
+		sf.add_animation(anim_name)
+		sf.set_animation_loop(anim_name, anim_name == "idle")
+		sf.set_animation_speed(anim_name, 6.0 if anim_name == "idle" else 10.0)
+		var path := "res://assets/sprites/sheets/enemies/%s_%s.png" % [base, anim_name]
+		var tex: Texture2D
+		if ResourceLoader.exists(path):
+			tex = load(path)
+		else:
+			tex = load("res://assets/sprites/%s.png" % base)
+		sf.add_frame(anim_name, tex)
+	_sprite.sprite_frames = sf
+	_sprite.play("idle")
 	var target_h := 200.0 if is_boss else 165.0
-	var h: float = tex.get_height()
-	if h > 0.0:
-		var s: float = target_h / h
-		_sprite.scale = Vector2(s, s)
+	var s: float = target_h / 256.0
+	_sprite.scale = Vector2(s, s)
 	add_child(_sprite)
 
 	var hitbox := CollisionShape2D.new()
@@ -218,6 +232,12 @@ func _physics_process(delta: float) -> void:
 		velocity += _knockback
 		_knockback = _knockback.move_toward(Vector2.ZERO, 900.0 * delta)
 
+	# Quadros de ataque quando telegrafa/investe, idle no resto.
+	if _telegraphing or _charging:
+		_play_anim("attack")
+	else:
+		_play_anim("idle")
+
 	move_and_slide()
 	position.y = clampf(position.y, FLOOR_TOP, FLOOR_BOTTOM)
 	position.x = clampf(position.x, 40.0, 1240.0)
@@ -233,6 +253,14 @@ func _physics_process(delta: float) -> void:
 		_sprite.position.y = -14.0 + sin(_bob_time) * 6.0
 	else:
 		_sprite.position.y = sin(_bob_time) * 2.0
+
+func _play_anim(anim_name: String) -> void:
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	if not _sprite.sprite_frames.has_animation(anim_name):
+		return
+	if _sprite.animation != anim_name or not _sprite.is_playing():
+		_sprite.play(anim_name)
 
 func _try_melee(dist: float) -> void:
 	if _attack_cooldown > 0.0 or dist > 78.0:

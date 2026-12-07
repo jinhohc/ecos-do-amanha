@@ -61,6 +61,8 @@ var _joy_base: Control
 var _joy_knob: Control
 var _joy_active := false
 var _joy_id := -1
+var _msg_tween: Tween = null # v0.2.1: reutilizado — antes cada aviso criava um tween novo.
+var _flash_tween: Tween = null # v0.2.1: idem para o flash do especial.
 
 func _ready() -> void:
 	_build_projectile_texture()
@@ -385,18 +387,28 @@ func _build_hud() -> void:
 
 func _build_touch_controls() -> void:
 	# Joystick virtual à esquerda, botões grandes à direita.
+	# BUG v0.2 (achado no teste do Jinho): os dois ColorRects filhos da
+	# base do joystick tinham mouse_filter STOP (padrão) e cobriam toda
+	# a área — o toque batia neles e NUNCA chegava ao gui_input da base.
+	# Por isso os botões (folhas, sem filhos por cima) funcionavam e o
+	# joystick não andava para lado nenhum. Correção: filhos com
+	# MOUSE_FILTER_IGNORE + tamanho explícito da base.
 	_joy_base = Control.new()
 	_joy_base.position = Vector2(36, 520)
+	_joy_base.size = Vector2(160, 160)
 	_joy_base.custom_minimum_size = Vector2(160, 160)
 	_joy_base.gui_input.connect(_on_joy_input)
 	_hud.add_child(_joy_base)
 	var base_circle := ColorRect.new()
 	base_circle.color = Color(1, 1, 1, 0.12)
+	base_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	base_circle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_joy_base.add_child(base_circle)
 	_joy_knob = ColorRect.new()
 	_joy_knob.color = Color("f2c14e")
+	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_joy_knob.custom_minimum_size = Vector2(64, 64)
+	_joy_knob.size = Vector2(64, 64)
 	_joy_knob.position = Vector2(48, 48)
 	_joy_base.add_child(_joy_knob)
 
@@ -421,28 +433,73 @@ func _build_touch_controls() -> void:
 			b.button_up.connect(func() -> void: Input.action_release(action_name))
 		_hud.add_child(b)
 
-func _on_joy_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		var t := event as InputEventScreenTouch
-		if t.pressed:
-			_joy_active = true
-			_joy_id = t.index
-		elif t.index == _joy_id:
-			_joy_active = false
-			_joy_id = -1
+func _joy_apply(local_pos: Vector2, index: int, pressed: bool, is_drag: bool) -> void:
+	# Núcleo do joystick, usado pelo gui_input e pelo fallback em _input.
+	if pressed and not is_drag:
+		_joy_active = true
+		_joy_id = index
+		return
+	if not _joy_active or index != _joy_id:
+		return
+	if is_drag:
+		var center := Vector2(80, 80)
+		var offset: Vector2 = local_pos - center
+		# Deadzone: empurrão menor que ~14 px não move (dedo tremendo).
+		if offset.length() < 14.0:
 			_joy_knob.position = Vector2(48, 48)
 			if player != null:
 				player.set_touch_move(Vector2.ZERO)
+			return
+		if offset.length() > 56.0:
+			offset = offset.normalized() * 56.0
+		_joy_knob.position = center + offset - Vector2(32, 32)
+		if player != null:
+			player.set_touch_move(offset / 56.0)
+	else:
+		_joy_active = false
+		_joy_id = -1
+		_joy_knob.position = Vector2(48, 48)
+		if player != null:
+			player.set_touch_move(Vector2.ZERO)
+
+func _on_joy_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		_joy_apply(t.position, t.index, t.pressed, false)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
-		if _joy_active and d.index == _joy_id:
-			var center := Vector2(80, 80)
-			var offset: Vector2 = d.position - center
-			if offset.length() > 56.0:
-				offset = offset.normalized() * 56.0
-			_joy_knob.position = center + offset - Vector2(32, 32)
-			if player != null:
-				player.set_touch_move(offset / 56.0)
+		_joy_apply(d.position, d.index, true, true)
+	elif event is InputEventMouseButton:
+		# No Android o toque também gera eventos de mouse emulados
+		# (emulate_mouse_from_touch): cobre esse caminho também.
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_joy_apply(mb.position, -2, mb.pressed, false)
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _joy_active and _joy_id == -2:
+			_joy_apply(mm.position, -2, true, true)
+
+func _input(event: InputEvent) -> void:
+	# Fallback do joystick: se por algum motivo o gui_input da base não
+	# receber o toque (outro controle por cima, mudança de foco), o toque
+	# na área do joystick ainda move o herói. Converte a posição da tela
+	# para coordenadas do canvas (respeita o stretch de paisagem).
+	if _joy_base == null or not is_instance_valid(_joy_base):
+		return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		var idx := (event as InputEventScreenTouch).index if event is InputEventScreenTouch else (event as InputEventScreenDrag).index
+		var screen_pos: Vector2 = (event as InputEventScreenTouch).position if event is InputEventScreenTouch else (event as InputEventScreenDrag).position
+		var canvas_pos: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * screen_pos
+		var rect := _joy_base.get_global_rect().grow(24.0)
+		if event is InputEventScreenTouch:
+			var t := event as InputEventScreenTouch
+			if t.pressed and not _joy_active and rect.has_point(canvas_pos):
+				_joy_apply(canvas_pos - _joy_base.global_position, idx, true, false)
+			elif not t.pressed and _joy_active and idx == _joy_id:
+				_joy_apply(canvas_pos - _joy_base.global_position, idx, false, false)
+		elif _joy_active and idx == _joy_id:
+			_joy_apply(canvas_pos - _joy_base.global_position, idx, true, true)
 
 func _spawn_player() -> void:
 	player = EcosPlayer.new()
@@ -476,6 +533,12 @@ func _on_swap_pressed() -> void:
 	player.play_entry_hit()
 	partner_player.visible = false
 	partner_player.set_physics_process(false)
+	# v0.2.1: os inimigos miravam o jogador antigo — depois da troca eles
+	# andavam atrás do parceiro invisível e nunca atacavam quem estava
+	# lutando. Agora miram em quem está ativo.
+	for e in _enemies:
+		if is_instance_valid(e):
+			e._target = player
 	play_sfx("swap")
 	# P1-1: se quem entra está com o especial cheio, é SUPER DUO.
 	if player.special_meter >= 100.0:
@@ -764,8 +827,10 @@ func player_special(p: EcosPlayer) -> void:
 			for e in _enemies.duplicate():
 				if is_instance_valid(e):
 					_damage_enemy(e, 40, p.global_position)
-	var tween := create_tween()
-	tween.tween_property(_flash, "color:a", 0.0, 0.8)
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash, "color:a", 0.0, 0.8)
 
 func try_grab(p: EcosPlayer) -> bool:
 	for e in _enemies.duplicate():
@@ -791,10 +856,14 @@ func enemy_attack(e: EcosEnemy, dmg: int) -> void:
 
 func _show_msg(text: String) -> void:
 	_msg_label.text = text
-	var tween := create_tween()
+	# Reutiliza o tween: antes cada aviso criava um novo e os antigos
+	# continuavam mexendo no mesmo label (acúmulo a cada golpe/onda).
+	if _msg_tween != null and _msg_tween.is_valid():
+		_msg_tween.kill()
+	_msg_tween = create_tween()
 	_msg_label.modulate.a = 1.0
-	tween.tween_interval(1.4)
-	tween.tween_property(_msg_label, "modulate:a", 0.0, 0.5)
+	_msg_tween.tween_interval(1.4)
+	_msg_tween.tween_property(_msg_label, "modulate:a", 0.0, 0.5)
 
 func _toggle_pause() -> void:
 	paused = not paused

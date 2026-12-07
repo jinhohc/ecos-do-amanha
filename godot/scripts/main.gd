@@ -307,10 +307,10 @@ func _show_select() -> void:
 	var c := _base_screen()
 	_title_label(c, "ESCOLHA SEU HERÓI", 36, EcosData.COLOR_GOLD, Vector2(140, 16), 1000)
 
-	# Retrato grande à esquerda.
+	# Retrato grande à esquerda — v0.2.1: quadro idle da sprite sheet nova.
 	var portrait := TextureRect.new()
 	portrait.name = "Portrait"
-	portrait.texture = load("res://assets/sprites/%s.png" % selected_hero)
+	portrait.texture = _hero_portrait_texture(selected_hero)
 	portrait.position = Vector2(60, 90)
 	portrait.custom_minimum_size = Vector2(300, 420)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -385,7 +385,14 @@ func _update_hero_label() -> void:
 		]
 	var portrait := _screen.find_child("Portrait") as TextureRect
 	if portrait != null:
-		portrait.texture = load("res://assets/sprites/%s.png" % selected_hero)
+		portrait.texture = _hero_portrait_texture(selected_hero)
+
+func _hero_portrait_texture(hero_id: String) -> Texture2D:
+	# v0.2.1: retrato = quadro idle da folha nova; PNG único só de fallback.
+	var sheet_path := "res://assets/sprites/sheets/%s/frame_0.png" % hero_id
+	if ResourceLoader.exists(sheet_path):
+		return load(sheet_path)
+	return load("res://assets/sprites/%s.png" % hero_id)
 
 func _on_hero_picked(hero_id: String) -> void:
 	selected_hero = hero_id
@@ -466,7 +473,8 @@ func _show_versus() -> void:
 	bar.show_percentage = false
 	c.add_child(bar)
 	_title_label(c, "CARREGANDO...", 18, EcosData.COLOR_MUTED, Vector2(140, 500), 1000)
-	# Pré-carrega os recursos da fase 1 em segundo plano.
+	# Pré-carrega os recursos da fase 1 em segundo plano — v0.2.1: as
+	# folhas novas dos dois heróis da dupla e dos inimigos, não só os PNGs.
 	var to_load := [
 		"res://assets/stages/stage-mare.jpg",
 		"res://assets/sprites/akin.png", "res://assets/sprites/amora.png",
@@ -474,6 +482,12 @@ func _show_versus() -> void:
 		"res://assets/sprites/coletor.png", "res://assets/sprites/seguranca.png",
 		"res://assets/sprites/drone.png",
 	]
+	for fi in 8:
+		to_load.append("res://assets/sprites/sheets/%s/frame_%d.png" % [selected_hero, fi])
+		to_load.append("res://assets/sprites/sheets/%s/frame_%d.png" % [partner_hero, fi])
+	for en in ["coletor", "seguranca", "drone"]:
+		to_load.append("res://assets/sprites/sheets/enemies/%s_idle.png" % en)
+		to_load.append("res://assets/sprites/sheets/enemies/%s_attack.png" % en)
 	for path in to_load:
 		ResourceLoader.load_threaded_request(path)
 	_load_progress(to_load, bar)
@@ -577,9 +591,18 @@ func _show_ending() -> void:
 	var c := _base_screen()
 	_title_label(c, "DEMO COMPLETA", 48, EcosData.COLOR_GOLD, Vector2(140, 100), 1000)
 	_title_label(c, "Pontos: %d" % score, 24, EcosData.COLOR_TEXT, Vector2(140, 170), 1000)
-	_title_label(c, "Nas sombras da Torre Ônix, alguém coleciona o que o mundo lembra...", 20, EcosData.COLOR_VIOLET_LIGHT, Vector2(240, 240), 800)
-	_title_label(c, EcosData.ENDING_TEXT, 18, EcosData.COLOR_TEXT, Vector2(240, 320), 800)
-	_title_label(c, "O Colecionador — fragmento de Seu Jorge — será revelado no jogo completo. A demo termina aqui, de propósito: a história continua.", 16, EcosData.COLOR_MUTED, Vector2(240, 480), 800)
+	# v0.2.1: o Colecionador aparece de verdade — sprite novo do fragmento
+	# de Seu Jorge (nunca o Ezequiel). Texto mais estreito para não cobrir.
+	var colec := TextureRect.new()
+	colec.texture = load("res://assets/sprites/colecionador.png")
+	colec.position = Vector2(1010, 130)
+	colec.custom_minimum_size = Vector2(220, 420)
+	colec.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	colec.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	c.add_child(colec)
+	_title_label(c, "Nas sombras da Torre Ônix, alguém coleciona o que o mundo lembra...", 20, EcosData.COLOR_VIOLET_LIGHT, Vector2(240, 240), 740)
+	_title_label(c, EcosData.ENDING_TEXT, 18, EcosData.COLOR_TEXT, Vector2(240, 320), 740)
+	_title_label(c, "O Colecionador — fragmento de Seu Jorge — será revelado no jogo completo. A demo termina aqui, de propósito: a história continua.", 16, EcosData.COLOR_MUTED, Vector2(240, 480), 740)
 	var again := _make_button(c, "JOGAR DE NOVO", Vector2(340, 580), Vector2(280, 60))
 	again.pressed.connect(_show_select)
 	var back := _make_button(c, "TÍTULO", Vector2(660, 580), Vector2(280, 60))
