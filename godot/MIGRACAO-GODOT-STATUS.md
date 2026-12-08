@@ -1,4 +1,99 @@
-# Migração Ecos do Amanhã para Godot — status em 2026-12-08 (00h20, -03)
+# Migração Ecos do Amanhã para Godot — status em 2026-12-08 (01h00, -03)
+
+## v0.2.3 — CORREÇÃO URGENTE DO CRASH CONSTANTE + PROPORÇÃO NA TELA DO MOTO G06 + TEXTOS
+
+Jinho testou a v0.2.2 e reportou: (1) o jogo fecha SEMPRE, não consegue
+jogar, (2) a fase continua desproporcional na tela do celular, (3) texto
+muito para a esquerda e tamanhos ruins. O que foi feito:
+
+1. **Crash constante — investigação e endurecimento:** o fechamento após
+   ataques inimigos **continua sem reprodução no headless** (4 resoluções
+   estressadas, zero SCRIPT ERROR, ver testes abaixo) — a causa no aparelho
+   não foi encontrada aqui, e **não se afirma que está resolvido**: só o
+   teste no moto g06 confirma. O que foi achado e corrigido de concreto
+   no caminho do crash:
+   - **Trava no thread principal a cada troca de música:** o loop de funk
+     procedural era regenerado do zero (~100 ms neste CPU, ~1 s no Helio
+     G81) a cada `play_slot` — início da fase, chefe, volta do chefe. Agora
+     cada combinação (bpm, padrão) é gerada uma só vez por sessão (cache
+     estático em `stage_music.gd`).
+   - **Texturas procedurais do tema:** cada botão gerava 4 texturas de
+     256x96 px pixel a pixel (~89 ms para 12 botões neste CPU). Base
+     reduzida para 160x64 (o gradiente é liso e a StyleBox estica mesmo
+     assim — visual idêntico nas capturas) — ~4x menos trabalho por tela.
+   - **Vídeo de introdução:** o Theora 720p é decodificado em software e
+     é o caminho nativo mais pesado do jogo. Novo vigia: se o vídeo não
+     começar a tocar em 2 s, pula sozinho para os quadrinhos (provado
+     headless: `probe_video_watchdog.gd` — WATCHDOG PASS). O botão PULAR
+     continua. Também: `_video` agora é zerado em `_clear_screen` — antes
+     guardava uma instância liberada ("previously freed instance", achado
+     pelo estresse v0.2.3).
+   - **Log de diagnóstico (novo):** `scripts/crash_log.gd` grava
+     `user://diagnostico.log` com cada passo (tela, herói, modo, onda,
+     chefe, morte, fim de fase) + um batimento a cada 5 s na fase (tempo,
+     vida, inimigos, pontos, tamanho da tela) + linha de CRASH se o engine
+     avisar (`NOTIFICATION_CRASH`). **Tela DIAGNÓSTICO nova** (botão no
+     título): mostra versão, engine, aparelho, tela e as últimas linhas
+     do log, com botão COPIAR LOG (põe o log na área de transferência —
+     é só colar no WhatsApp e enviar). Se o jogo fechar de novo, o Jinho
+     abre o DIAGNÓSTICO e copia o log: a última linha mostra exatamente
+     o que o jogo fazia.
+2. **Desproporção — causa raiz:** o projeto usa stretch `canvas_items` +
+   aspect `expand` com base 1280x720, mas TODO o layout era fixo em
+   1280x720. Na tela 1600x720 do moto g06 em paisagem o canvas real é
+   1600x720: o cenário cobria só 1280, o HUD e os botões ficavam longe
+   das bordas e sobrava faixa vazia. Correção: layout adaptável ao canvas
+   real (`_view_size()`): fundo cobre o canvas inteiro (escala de cover),
+   câmera no centro do canvas, HUD ancorado nas bordas reais, joystick e
+   botões de ação ancorados na área segura, limites do palco (paredes e
+   chão) e spawns relativos à largura/altura reais, e relayout automático
+   ao girar o celular (`size_changed`). A altura de referência continua
+   190 px (`REF_SPRITE_HEIGHT`) em qualquer resolução. Bônus: a safe-area
+   era usada em pixels da tela (só coincidia com escala 1.0) — agora é
+   convertida para coordenadas do canvas, com fallback para o canvas
+   inteiro quando não há área segura válida. O contador de combo ficava
+   atrás do joystick — agora fica no topo-centro, abaixo da barra do chefe.
+3. **Texto — causa raiz:** os rótulos usavam blocos de 1000 px a partir de
+   x=140 fixo, então em telas mais largas o texto ficava para a esquerda.
+   Correção: todos os textos são centralizados na largura real do canvas
+   (`_title_label` centraliza; botões com `ox/oy` centralizam o desenho
+   1280x720); fontes maiores em tudo — título 72→84, títulos de seção
+   40→46, corpo 19→22, botões 24→28, HUD (nome 28→32, pontos 26→30,
+   combo 32→36, mensagem 36→40); botões maiores (JOGAR 360x84, ação
+   72→84, joystick 160→180). Corrigidos na revisão das capturas: o
+   bloco de stats do herói na seleção cortava embaixo (agora cabe
+   inteiro), o diagnóstico sobrepunha o título do log, e o 6º botão de
+   remapeamento do Teste de Controle caía sobre o 1º (agora são 2 fileiras
+   de 3).
+- **Testes v0.2.3 (headless, zero SCRIPT ERROR em todos):**
+  - Estresse (1800 quadros de luta + 6 s de fase) em 4 resoluções:
+    **1600x720, 720x1600 retrato, 1280x720 e 1920x1080 — todos PASS**
+    (72 ataques do jogador, 7 acertos inimigos, 45 magias, 15 especiais,
+    combo máx. 3, 6 mortes com slot, 20 trocas, chefe fase 2, score 11350,
+    rotação simulada no meio da fase com relayout). Harness:
+    `hidden_files/stress_v023.gd`. O canvas em retrato 720x1600 é
+    1280x2844 (expand) — o jogo fica centralizado na vertical e os
+    controles longe dos personagens; paisagem continua obrigatória no
+    celular (o jogo pede paisagem ao entrar na fase).
+  - Vigia do vídeo: **WATCHDOG PASS** (`hidden_files/probe_video_watchdog.gd`).
+  - Log de diagnóstico verificado em todos os estresses (passos + batimento).
+  - Capturas reais (Xvfb, GL de verdade): `godot/hidden_files/shots-v023/`
+    (título, diagnóstico, seleção Akin/Flora, versus, fase com HUD) em
+    1600x720 e 720x1600, e cópias em `files/v023-evidencias/`.
+- **APK v0.2.3:** `files/ecos-do-amanha-godot-v0.2.3-demo.apk`
+  (87.124.355 bytes ≈ 83,1 MB, `br.com.ecosdoamanha.demo`, versionCode 4,
+  versionName `0.2.3-demo`, minSdk 24, targetSdk 36, arm64-v8a +
+  armeabi-v7a, `libgodot_android.so` presente, `crash_log.gdc` + Kenia
+  dentro do APK), assinado (apksigner v2+v3 OK, v1 não — igual às versões
+  anteriores). **Desinstalar a v0.2.2 antes de instalar.**
+  **Ainda não testado no celular do Jinho — não afirmar que funciona
+  antes do teste dele.** Só o teste no moto g06 confirma: jogar sem
+  fechar (10+ ataques inimigos), fase preenchendo a tela 1600x720, e os
+  textos centralizados e legíveis. Se fechar de novo: abrir DIAGNÓSTICO
+  no título, tocar COPIAR LOG e enviar o log colado no WhatsApp.
+- Textos atualizados no GitHub (ver seção GitHub abaixo); binários
+  (APK v0.2.3) continuam só no staging local — precisam de upload
+  direto na página do repositório.
 
 ## v0.2.2 — CORREÇÃO DOS 3 BUGS DO TESTE DO JINHO NO MOTO G06 + VISUAL NOVO + FONTE EXCLUSIVA
 
@@ -284,13 +379,25 @@ e NÃO foi apagada.**
   `main` (`list_commits`); o head não tinha andado desde o v0.2.1
   (continuava em `6f9f5ee`), sem divergência. Registro de sincronização
   atualizado (3 entradas).
+- **Push v0.2.3 feito em 2026-12-08 00:55 -03:** 9 arquivos de texto
+  (129 KB) via conector, commit
+  `74ec78a0d64d190632a67bd4449451f796c167f9` —
+  "Godot v0.2.3: log de diagnostico + tela de diagnostico, layout
+  adaptavel a tela do moto g06, textos centralizados e maiores, vigia do
+  video, cache do funk":
+  `godot/scripts/{crash_log (novo) + .uid,main,game,player,enemy,
+  stage_music,theme}.gd` e `godot/export_presets.cfg` (versionCode 4 /
+  0.2.3-demo). Verificado: o commit é o head da `main`
+  (`list_commits`); o head não tinha andado desde a v0.2.2 (continuava
+  em `1a98c5f`), sem divergência (remoto conferido: `main.gd` ainda era
+  a v0.2.2 exata). Registro de sincronização atualizado (5 entradas).
 - **Falta subir (binários):** PNG/JPG/MP3/MP4/OGV/WAV e os APKs não
   vão pelo conector. Agora: 58 arquivos antigos + 39 PNGs das folhas/
-  Colecionador + fonte Kenia TTF + APK v0.2.2 (83 MB). Upload direto na
+  Colecionador + fonte Kenia TTF + APK v0.2.3 (83 MB). Upload direto na
   página do repositório (Add file → Upload files) ou `git push` com
   credencial. O staging local com tudo está em
   `~/workspace/goals/ecos-do-amanh-beat-em-up-demo/repo-ecos-do-amanha/`
-  (raiz: demo HTML5; `godot/`; `docs/`; `builds/` com o APK v0.2.2;
+  (raiz: demo HTML5; `godot/`; `docs/`; `builds/` com o APK v0.2.3;
   `godot/assets/fonts/` com o TTF).
 - **GitHub Pages não ativado ainda:** Settings → Pages → Deploy from
   a branch → `main` → `/ (root)`. O link esperado é
