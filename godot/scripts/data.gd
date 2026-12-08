@@ -18,6 +18,15 @@ const COLOR_MUTED := Color("b3a8d9")
 const COLOR_RED := Color("f87171")
 const COLOR_GREEN := Color("4ade80")
 
+## v0.2.2 — altura de referência ÚNICA para todos os lutadores (bug 2):
+## heróis usavam 190 px e inimigos 165 px (chefe 200 px), com sombras e
+## caixas de colisão diferentes — por isso pareciam desproporcionais na
+## fase. Todas as folhas têm o conteúdo com a mesma base (y=252 de 256),
+## então uma só escala alinha os pés de todo mundo na mesma linha de chão.
+const REF_SPRITE_HEIGHT := 190.0
+const REF_SHADOW_Y := 92.0
+const REF_BODY_SIZE := Vector2(56, 170)
+
 ## id, nome, idade, função, ancestral, hp, atk, velocidade, alcance, cor
 ## kit: verbo distinto por irmão (P0-2 — não é só troca de números).
 ## magic_kind: thunder (projétil) | wave (onda curta) | root (prende) | mirror (duplo).

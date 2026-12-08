@@ -30,6 +30,9 @@ var _camera: Camera2D
 var _trauma := 0.0 # P0-1: trauma² — o shake cresce com o quadrado do trauma.
 var _swing_hits: Array = [] # P0-1: um golpe só acerta cada inimigo uma vez.
 var _attack_slots: Dictionary = {} # P0-9: no máximo 2 atacantes por vez.
+# v0.2.2 (bug 3): a chave é o instance_id (int), não o objeto — antes o
+# dicionário guardava o inimigo como chave e, se ele morria com o slot
+# ativo, a chave virava uma referência liberada.
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_streams: Dictionary = {}
 var _sparks: CPUParticles2D
@@ -39,6 +42,7 @@ var _combo_count := 0
 var _hero_died := false
 var _special_used := false
 var _partner_heal_accum := 0.0
+var _combo_label: Label # v0.2.2: referência direta (find_child não acha nós criados em runtime).
 var _tutorial_label: Label
 var _tutorial_step := -1
 var _tutorial_timer := 0.0
@@ -181,15 +185,18 @@ func _damage_breakable(b: Dictionary, from_pos: Vector2) -> void:
 
 # --- slots de ataque (P0-9) ---
 func request_attack_slot(e: EcosEnemy) -> bool:
-	if _attack_slots.has(e):
+	if not is_instance_valid(e):
+		return false
+	var key := e.get_instance_id()
+	if _attack_slots.has(key):
 		return true
 	if _attack_slots.size() < 2:
-		_attack_slots[e] = 1.2
+		_attack_slots[key] = 1.2
 		return true
 	return false
 
 func release_attack_slot(e: EcosEnemy) -> void:
-	_attack_slots.erase(e)
+	_attack_slots.erase(e.get_instance_id())
 
 func _build_projectile_texture() -> void:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
@@ -223,20 +230,10 @@ func _build_camera() -> void:
 	_camera.make_current()
 
 func _style_button(b: Button, bg: Color) -> void:
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = bg
-	normal.corner_radius_top_left = 10
-	normal.corner_radius_top_right = 10
-	normal.corner_radius_bottom_left = 10
-	normal.corner_radius_bottom_right = 10
-	normal.border_color = EcosData.COLOR_GOLD
-	normal.set_border_width_all(2)
-	b.add_theme_stylebox_override("normal", normal)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = bg.lightened(0.15)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_color_override("font_color", EcosData.COLOR_TEXT)
-	b.add_theme_font_size_override("font_size", 20)
+	# v0.2.2: todos os botões passam pelo tema central (gradiente,
+	# cantos arredondados, estado pressionado). O parâmetro bg fica só
+	# para compatibilidade com as chamadas antigas.
+	EcosTheme.style_button(b, "dark", 22)
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -262,30 +259,29 @@ func _build_hud() -> void:
 	top_row.add_child(name_col)
 	var name_label := Label.new()
 	name_label.text = String(hero["name"])
-	name_label.add_theme_font_size_override("font_size", 24)
-	name_label.add_theme_color_override("font_color", EcosData.COLOR_GOLD)
+	EcosTheme.style_label(name_label, 28, EcosData.COLOR_GOLD)
 	name_col.add_child(name_label)
 	var role_label := Label.new()
 	role_label.text = String(hero["role"])
-	role_label.add_theme_font_size_override("font_size", 13)
-	role_label.add_theme_color_override("font_color", EcosData.COLOR_MUTED)
+	EcosTheme.style_label(role_label, 15, EcosData.COLOR_MUTED, false)
 	name_col.add_child(role_label)
 	_hp_bar = ProgressBar.new()
 	_hp_bar.custom_minimum_size = Vector2(260, 16)
 	_hp_bar.max_value = int(hero["hp"])
 	_hp_bar.value = int(hero["hp"])
 	_hp_bar.show_percentage = false
+	EcosTheme.style_bar(_hp_bar, EcosData.COLOR_GOLD)
 	left.add_child(_hp_bar)
 	_sp_bar = ProgressBar.new()
 	_sp_bar.custom_minimum_size = Vector2(260, 10)
 	_sp_bar.max_value = 100
 	_sp_bar.value = 0
 	_sp_bar.show_percentage = false
+	EcosTheme.style_bar(_sp_bar, EcosData.COLOR_VIOLET)
 	left.add_child(_sp_bar)
 	_hp_label = Label.new()
 	_hp_label.text = "ESPECIAL: Eco de %s" % String(hero["ancestor"])
-	_hp_label.add_theme_font_size_override("font_size", 12)
-	_hp_label.add_theme_color_override("font_color", EcosData.COLOR_VIOLET_LIGHT)
+	EcosTheme.style_label(_hp_label, 14, EcosData.COLOR_VIOLET_LIGHT, false)
 	left.add_child(_hp_label)
 
 	# Canto superior direito: pontos, tempo e onda.
@@ -296,20 +292,17 @@ func _build_hud() -> void:
 	_hud.add_child(right)
 	_score_label = Label.new()
 	_score_label.text = "PONTOS 0"
-	_score_label.add_theme_font_size_override("font_size", 22)
-	_score_label.add_theme_color_override("font_color", EcosData.COLOR_TEXT)
+	EcosTheme.style_label(_score_label, 26, EcosData.COLOR_TEXT)
 	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_score_label)
 	_time_label = Label.new()
 	_time_label.text = "00:00"
-	_time_label.add_theme_font_size_override("font_size", 16)
-	_time_label.add_theme_color_override("font_color", EcosData.COLOR_MUTED)
+	EcosTheme.style_label(_time_label, 18, EcosData.COLOR_MUTED, false)
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_time_label)
 	_wave_label = Label.new()
 	_wave_label.text = "ONDA 1/3"
-	_wave_label.add_theme_font_size_override("font_size", 16)
-	_wave_label.add_theme_color_override("font_color", EcosData.COLOR_GOLD)
+	EcosTheme.style_label(_wave_label, 20, EcosData.COLOR_GOLD)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_wave_label)
 
@@ -322,12 +315,12 @@ func _build_hud() -> void:
 	var boss_name := Label.new()
 	boss_name.text = "CHEFE"
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_name.add_theme_font_size_override("font_size", 16)
-	boss_name.add_theme_color_override("font_color", EcosData.COLOR_RED)
+	EcosTheme.style_label(boss_name, 18, EcosData.COLOR_RED)
 	_boss_box.add_child(boss_name)
 	_boss_bar = ProgressBar.new()
 	_boss_bar.custom_minimum_size = Vector2(400, 14)
 	_boss_bar.show_percentage = false
+	EcosTheme.style_bar(_boss_bar, EcosData.COLOR_RED)
 	_boss_box.add_child(_boss_bar)
 	# Pips de fase do chefe (P1-5): 2 fases, a atual acende em dourado.
 	var pips := HBoxContainer.new()
@@ -342,22 +335,17 @@ func _build_hud() -> void:
 		_boss_pips.append(pip)
 
 	# Contador de combo (P1-6) no canto inferior esquerdo.
-	var combo_label := Label.new()
-	combo_label.name = "ComboLabel"
-	combo_label.position = Vector2(16, 640)
-	combo_label.add_theme_font_size_override("font_size", 26)
-	combo_label.add_theme_color_override("font_color", EcosData.COLOR_GOLD)
-	_hud.add_child(combo_label)
+	_combo_label = Label.new()
+	_combo_label.position = Vector2(16, 640)
+	EcosTheme.style_label(_combo_label, 32, EcosData.COLOR_GOLD)
+	_hud.add_child(_combo_label)
 
 	# Dicas de tutorial (P1-1) na primeira fase do modo História.
 	_tutorial_label = Label.new()
 	_tutorial_label.position = Vector2(240, 640)
 	_tutorial_label.custom_minimum_size = Vector2(800, 40)
 	_tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tutorial_label.add_theme_font_size_override("font_size", 18)
-	_tutorial_label.add_theme_color_override("font_color", EcosData.COLOR_VIOLET_LIGHT)
-	_tutorial_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_tutorial_label.add_theme_constant_override("outline_size", 6)
+	EcosTheme.style_label(_tutorial_label, 20, EcosData.COLOR_VIOLET_LIGHT, false)
 	_hud.add_child(_tutorial_label)
 
 	# Mensagem central (avisos de onda, fase 2 do chefe, especial).
@@ -365,10 +353,7 @@ func _build_hud() -> void:
 	_msg_label.position = Vector2(240, 300)
 	_msg_label.custom_minimum_size = Vector2(800, 60)
 	_msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg_label.add_theme_font_size_override("font_size", 30)
-	_msg_label.add_theme_color_override("font_color", EcosData.COLOR_GOLD_LIGHT)
-	_msg_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_msg_label.add_theme_constant_override("outline_size", 8)
+	EcosTheme.style_label(_msg_label, 36, EcosData.COLOR_GOLD_LIGHT)
 	_hud.add_child(_msg_label)
 
 	_flash = ColorRect.new()
@@ -399,32 +384,37 @@ func _build_touch_controls() -> void:
 	_joy_base.custom_minimum_size = Vector2(160, 160)
 	_joy_base.gui_input.connect(_on_joy_input)
 	_hud.add_child(_joy_base)
-	var base_circle := ColorRect.new()
-	base_circle.color = Color(1, 1, 1, 0.12)
+	# v0.2.2: base circular com anel dourado (antes era um quadrado).
+	var base_circle := TextureRect.new()
+	base_circle.texture = EcosTheme.joystick_base_texture(160)
 	base_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	base_circle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	base_circle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	base_circle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_joy_base.add_child(base_circle)
-	_joy_knob = ColorRect.new()
-	_joy_knob.color = Color("f2c14e")
+	_joy_knob = TextureRect.new()
+	_joy_knob.texture = EcosTheme.joystick_knob_texture(64)
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_joy_knob.custom_minimum_size = Vector2(64, 64)
 	_joy_knob.size = Vector2(64, 64)
 	_joy_knob.position = Vector2(48, 48)
+	_joy_knob.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_joy_knob.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_joy_base.add_child(_joy_knob)
 
 	var actions := [
-		["ATK", "attack", Vector2(1130, 560)],
-		["DEF", "defense", Vector2(1030, 620)],
-		["MAG", "magic", Vector2(1130, 660)],
-		["ESP", "special", Vector2(1030, 520)],
-		["TROCAR", "swap", Vector2(900, 620)],
+		["ATK", "attack", Vector2(1130, 556)],
+		["DEF", "defense", Vector2(1030, 616)],
+		["MAG", "magic", Vector2(1130, 640)],
+		["ESP", "special", Vector2(1030, 516)],
+		["TROCAR", "swap", Vector2(900, 616)],
 	]
 	for a in actions:
 		var b := Button.new()
 		b.text = String(a[0])
 		b.position = a[2]
-		b.custom_minimum_size = Vector2(76, 76)
-		_style_button(b, EcosData.COLOR_PANEL)
+		b.custom_minimum_size = Vector2(72, 72)
+		EcosTheme.style_touch_button(b, 26) # v0.2.2: redondo, gradiente, pressionado visível.
 		var action_name := String(a[1])
 		if action_name == "swap":
 			b.pressed.connect(_on_swap_pressed)
@@ -615,6 +605,7 @@ func _spawn_boss() -> void:
 
 func _on_enemy_died(e: EcosEnemy) -> void:
 	_enemies.erase(e)
+	release_attack_slot(e) # v0.2.2: libera o slot na morte (nunca vira chave órfã).
 	score += e.points
 	_score_label.text = "PONTOS %d" % score
 	if player != null:
@@ -652,7 +643,9 @@ func _stage_clear() -> void:
 			"rank": _rank(), "challenges": challenges, "challenges_done": done,
 		}
 	await get_tree().create_timer(2.0).timeout
-	if main != null:
+	if not is_inside_tree():
+		return
+	if main != null and is_instance_valid(main):
 		main.stage_cleared(stage_index, score)
 
 func _rank() -> String:
@@ -666,9 +659,8 @@ func _rank() -> String:
 	return "C"
 
 func _update_combo_label() -> void:
-	var label := _hud.find_child("ComboLabel") as Label
-	if label != null:
-		label.text = ("COMBO x%d" % _combo_count) if _combo_count >= 2 else "" 
+	if _combo_label != null and is_instance_valid(_combo_label):
+		_combo_label.text = ("COMBO x%d" % _combo_count) if _combo_count >= 2 else ""
 
 func _on_player_hp(current: int, maximum: int) -> void:
 	_hp_bar.max_value = maximum
@@ -678,15 +670,24 @@ func _on_player_special(value: float) -> void:
 	_sp_bar.value = value
 
 func _on_player_died() -> void:
+	# v0.2.2 (bug 3): guarda de reentrada — o sinal died pode disparar
+	# de novo se outro golpe chegar no mesmo quadro; sem ela, dois
+	# game_over aguardados disputavam a limpeza da fase.
+	if _hero_died:
+		return
 	_hero_died = true
 	_combo_count = 0
 	_update_combo_label()
 	_show_msg("VOCÊ CAIU...")
 	await get_tree().create_timer(1.6).timeout
-	if main != null:
+	if not is_inside_tree():
+		return
+	if main != null and is_instance_valid(main):
 		main.game_over(mode, score)
 
 func boss_phase_two(e: EcosEnemy) -> void:
+	if not is_inside_tree() or not is_instance_valid(e):
+		return
 	_show_msg("%s — FASE 2!" % String(e.data["name"]))
 	add_trauma(0.55)
 	play_sfx("boss")
@@ -843,7 +844,11 @@ func try_grab(p: EcosPlayer) -> bool:
 	return false
 
 func enemy_attack(e: EcosEnemy, dmg: int) -> void:
-	if player == null or not player.alive:
+	# v0.2.2 (bug 3): caminho do ataque inimigo endurecido — o ataque pode
+	# chegar com o jogador trocando/morrendo no mesmo quadro.
+	if not is_instance_valid(e) or player == null or not is_instance_valid(player):
+		return
+	if not player.alive:
 		return
 	if player.global_position.distance_to(e.global_position) < 84.0:
 		var was_blocking := player.is_blocking
@@ -855,6 +860,8 @@ func enemy_attack(e: EcosEnemy, dmg: int) -> void:
 			play_sfx("block")
 
 func _show_msg(text: String) -> void:
+	if _msg_label == null or not is_instance_valid(_msg_label) or not is_inside_tree():
+		return
 	_msg_label.text = text
 	# Reutiliza o tween: antes cada aviso criava um novo e os antigos
 	# continuavam mexendo no mesmo label (acúmulo a cada golpe/onda).
@@ -908,11 +915,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_camera.offset = Vector2.ZERO
 
-	# P0-9: expira os slots de ataque.
-	for e in _attack_slots.keys():
-		_attack_slots[e] = float(_attack_slots[e]) - delta
-		if float(_attack_slots[e]) <= 0.0:
-			_attack_slots.erase(e)
+	# P0-9: expira os slots de ataque (chaves são instance_id, v0.2.2).
+	for key in _attack_slots.keys():
+		_attack_slots[key] = float(_attack_slots[key]) - delta
+		if float(_attack_slots[key]) <= 0.0:
+			_attack_slots.erase(key)
 
 	# P1-1: o parceiro fora da luta recupera vida aos poucos (HP vermelho).
 	if partner_player != null and not partner_player.visible and partner_player.alive and partner_player.hp < partner_player.max_hp:

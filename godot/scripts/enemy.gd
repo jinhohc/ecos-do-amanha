@@ -41,7 +41,8 @@ var _dummy := false # Treino: boneco que não ataca.
 
 func apply_root(seconds: float) -> void:
 	_rooted_timer = maxf(_rooted_timer, seconds)
-	_sprite.modulate = Color("4ade80")
+	if _sprite != null:
+		_sprite.modulate = Color("4ade80")
 
 func setup(enemy_data: Dictionary, game: Node, target: Node2D) -> void:
 	data = enemy_data
@@ -63,7 +64,7 @@ func setup(enemy_data: Dictionary, game: Node, target: Node2D) -> void:
 		Vector2(-46, 0), Vector2(46, 0), Vector2(32, 10), Vector2(-32, 10),
 	])
 	_shadow.color = Color(0, 0, 0, 0.35)
-	_shadow.position = Vector2(0, 86)
+	_shadow.position = Vector2(0, EcosData.REF_SHADOW_Y) # mesma linha de chão dos heróis.
 	add_child(_shadow)
 
 	# v0.2.1 — sprite sheets de verdade: quadros idle/attack da folha de
@@ -85,14 +86,18 @@ func setup(enemy_data: Dictionary, game: Node, target: Node2D) -> void:
 		sf.add_frame(anim_name, tex)
 	_sprite.sprite_frames = sf
 	_sprite.play("idle")
-	var target_h := 200.0 if is_boss else 165.0
-	var s: float = target_h / 256.0
+	# v0.2.2 (bug 2): altura de referência ÚNICA — antes inimigos usavam
+	# 165 px e o chefe 200 px contra 190 px dos heróis, e por isso
+	# pareciam desproporcionais. O drone é uma máquina voadora: o corpo
+	# dele é mais baixo por natureza, mas a base (y=252 da folha) e a
+	# escala são as mesmas, então os pés/rodas alinham na mesma linha.
+	var s: float = EcosData.REF_SPRITE_HEIGHT / 256.0
 	_sprite.scale = Vector2(s, s)
 	add_child(_sprite)
 
 	var hitbox := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(60, 160)
+	shape.size = EcosData.REF_BODY_SIZE # mesma caixa de colisão dos heróis.
 	hitbox.shape = shape
 	add_child(hitbox)
 
@@ -131,7 +136,8 @@ func _physics_process(delta: float) -> void:
 	# fase 2 não disparou (ex.: dano em rajada), força a transição.
 	if hp <= max_hp / 2 and phase == 1 and phase_count >= 2:
 		phase = 2
-		_sprite.modulate = Color("f2c14e")
+		if _sprite != null:
+			_sprite.modulate = Color("f2c14e")
 		if _game != null:
 			_game.boss_phase_two(self)
 	# P0-9: segurança de estado — investida ou telegrafia nunca trava.
@@ -285,7 +291,8 @@ func take_damage(amount: int, from_pos: Vector2) -> bool:
 	_knockback = kb_dir * 260.0
 	if hp <= max_hp / 2 and phase == 1 and phase_count >= 2:
 		phase = 2
-		_sprite.modulate = Color("f2c14e")
+		if _sprite != null:
+			_sprite.modulate = Color("f2c14e")
 		if _game != null:
 			_game.boss_phase_two(self)
 	if hp <= 0:

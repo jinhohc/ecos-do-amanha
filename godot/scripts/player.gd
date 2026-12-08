@@ -24,7 +24,7 @@ const FLOOR_TOP := 430.0
 const FLOOR_BOTTOM := 660.0
 const WALL_LEFT := 60.0
 const WALL_RIGHT := 1220.0
-const TARGET_SPRITE_HEIGHT := 190.0
+const TARGET_SPRITE_HEIGHT := 190.0 # = EcosData.REF_SPRITE_HEIGHT (única p/ todos).
 const INPUT_BUFFER := 0.12
 
 var hero: Dictionary = {}
@@ -75,7 +75,7 @@ func setup(hero_data: Dictionary, game: Node) -> void:
 		Vector2(-52, 0), Vector2(52, 0), Vector2(38, 12), Vector2(-38, 12),
 	])
 	_shadow.color = Color(0, 0, 0, 0.35)
-	_shadow.position = Vector2(0, 92)
+	_shadow.position = Vector2(0, EcosData.REF_SHADOW_Y)
 	add_child(_shadow)
 
 	# v0.2.1 — sprite sheets de verdade: AnimatedSprite2D com quadros de
@@ -95,7 +95,7 @@ func setup(hero_data: Dictionary, game: Node) -> void:
 
 	var body_shape := CollisionShape2D.new()
 	var body_rect := RectangleShape2D.new()
-	body_rect.size = Vector2(56, 170)
+	body_rect.size = EcosData.REF_BODY_SIZE # mesma caixa p/ heróis e inimigos.
 	body_shape.shape = body_rect
 	body_shape.position = Vector2(0, 0)
 	add_child(body_shape)
@@ -362,6 +362,10 @@ func _try_dodge(dir: Vector2) -> void:
 func take_damage(amount: int) -> void:
 	if not alive or _invuln > 0.0:
 		return
+	# v0.2.2 (bug 3): se o dano interrompe um ataque no meio, a animação
+	# de ataque morre antes do track que desliga a hitbox — a hitbox
+	# ficava ligada para sempre. Desliga aqui, na origem da interrupção.
+	_hitbox_off()
 	if is_blocking:
 		# Amora bloqueia forte (P0-2); os outros bloqueiam menos.
 		var div := 5 if String(hero.get("id", "")) == "amora" else 3
