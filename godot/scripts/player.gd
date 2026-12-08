@@ -20,10 +20,18 @@ signal hp_changed(current: int, maximum: int)
 signal special_changed(value: float)
 signal died
 
-const FLOOR_TOP := 430.0
-const FLOOR_BOTTOM := 660.0
-const WALL_LEFT := 60.0
-const WALL_RIGHT := 1220.0
+# v0.2.3: limites do palco eram consts de 1280x720 — agora seguem o
+# canvas real (1600x720 no moto g06 em paisagem). Valores padrão = 1280x720.
+var floor_top := 430.0
+var floor_bottom := 660.0
+var wall_left := 60.0
+var wall_right := 1220.0
+
+func set_stage_bounds(view: Vector2) -> void:
+	floor_top = view.y - 290.0
+	floor_bottom = view.y - 60.0
+	wall_left = 60.0
+	wall_right = view.x - 60.0
 const TARGET_SPRITE_HEIGHT := 190.0 # = EcosData.REF_SPRITE_HEIGHT (única p/ todos).
 const INPUT_BUFFER := 0.12
 
@@ -264,8 +272,8 @@ func _physics_process(delta: float) -> void:
 		_bob_time += delta * 3.0
 	move_and_slide()
 	# Limites do palco (faixa de luta do beat 'em up).
-	position.x = clampf(position.x, WALL_LEFT, WALL_RIGHT)
-	position.y = clampf(position.y, FLOOR_TOP, FLOOR_BOTTOM)
+	position.x = clampf(position.x, wall_left, wall_right)
+	position.y = clampf(position.y, floor_top, floor_bottom)
 
 	# Sprite sheets (v0.2.1): troca de quadros de verdade — andar e parado
 	# quando não está atacando, esquivando ou tomando dano. O

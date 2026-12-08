@@ -67,6 +67,31 @@ var _joy_active := false
 var _joy_id := -1
 var _msg_tween: Tween = null # v0.2.1: reutilizado — antes cada aviso criava um tween novo.
 var _flash_tween: Tween = null # v0.2.1: idem para o flash do especial.
+var _bg: Sprite2D # v0.2.3: fundo do cenário (reposicionado no relayout).
+var _veil: ColorRect
+var _touch_buttons: Array = [] # v0.2.3: [botão, offset_direita, offset_baixo].
+var _heartbeat_timer := 0.0 # v0.2.3: batimento do log de diagnóstico.
+
+## Tamanho do canvas visível em unidades de mundo. Com stretch
+## canvas_items + aspect expand, numa tela 1600x720 (moto g06 em
+## paisagem) o canvas é 1600x720 — não 1280x720: o desenho fixo em 1280
+## deixava faixa vazia nas laterais e o HUD fora da borda direita.
+func _view_size() -> Vector2:
+	return get_viewport_rect().size
+
+func _safe_canvas() -> Rect2:
+	# Safe-area do sistema em coordenadas do canvas (antes era usada em
+	# pixels da tela, o que só coincidia quando a escala era 1.0).
+	# v0.2.3: sem área segura válida (headless / sem notch), usa o
+	# canvas inteiro — a safe vazia (0,0,0,0) empurrava o HUD para fora
+	# da tela (right=-296, joystick y=-216).
+	var safe := DisplayServer.get_display_safe_area()
+	if safe.size.x <= 0.0 or safe.size.y <= 0.0:
+		return Rect2(Vector2.ZERO, _view_size())
+	var xf := get_viewport().get_canvas_transform()
+	var tl: Vector2 = xf.affine_inverse() * Vector2(safe.position)
+	var br: Vector2 = xf.affine_inverse() * Vector2(safe.end)
+	return Rect2(tl, br - tl)
 
 func _ready() -> void:
 	_build_projectile_texture()
@@ -85,6 +110,33 @@ func _ready() -> void:
 	if mode == "story" and stage_index == 0:
 		_tutorial_step = 0
 		_tutorial_timer = 0.0
+	# v0.2.3: rotação/redimensionamento (mudar de retrato p/ paisagem no
+	# celular) recalcula fundo, câmera, HUD e controles.
+	get_tree().root.size_changed.connect(_relayout)
+	EcosCrashLog.step("fase %d pronta — canvas %s, heroi %s" % [stage_index + 1, _view_size(), String(hero.get("id", "?"))])
+
+func _relayout() -> void:
+	# Recalcula tudo que depende do tamanho do canvas (fundo, câmera,
+	# HUD, controles, limites do palco) quando a janela muda de tamanho.
+	if _bg != null and is_instance_valid(_bg):
+		var view := _view_size()
+		var tex: Texture2D = _bg.texture
+		var s := maxf(view.x / tex.get_width(), view.y / tex.get_height())
+		_bg.scale = Vector2(s, s)
+		_bg.position = view * 0.5
+	if _veil != null and is_instance_valid(_veil):
+		_veil.size = _view_size()
+	if _camera != null and is_instance_valid(_camera):
+		_camera.position = _view_size() * 0.5
+	_layout_hud()
+	_layout_touch_controls()
+	if player != null:
+		player.set_stage_bounds(_view_size())
+	if partner_player != null:
+		partner_player.set_stage_bounds(_view_size())
+	for e in _enemies:
+		if is_instance_valid(e):
+			e.set_stage_bounds(_view_size())
 
 func _init_sfx() -> void:
 	# P0-10: SFX em camadas (WAV) num pool de 8 players no bus SFX.
@@ -139,9 +191,11 @@ func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
 
 func _spawn_breakables() -> void:
-	# P1-10: caixa (comida) e barril (explosivo) por fase.
-	_spawn_breakable(Vector2(700, 600), "crate")
-	_spawn_breakable(Vector2(950, 480), "barrel")
+	# P1-10: caixa (comida) e barril (explosivo) por fase — posições
+	# relativas à largura/altura reais do canvas (v0.2.3).
+	var view := _view_size()
+	_spawn_breakable(Vector2(view.x * 0.55, view.y - 120.0), "crate")
+	_spawn_breakable(Vector2(view.x * 0.74, view.y - 240.0), "barrel")
 
 func _spawn_breakable(pos: Vector2, kind: String) -> void:
 	var node := Node2D.new()
@@ -209,23 +263,26 @@ func _build_projectile_texture() -> void:
 
 func _build_background() -> void:
 	var stage: Dictionary = EcosData.STAGES[stage_index]
-	var bg := Sprite2D.new()
+	_bg = Sprite2D.new()
 	var tex: Texture2D = load(String(stage["bg"]))
-	bg.texture = tex
-	bg.position = Vector2(640, 360)
-	var s := maxf(1280.0 / tex.get_width(), 720.0 / tex.get_height())
-	bg.scale = Vector2(s, s)
-	add_child(bg)
+	_bg.texture = tex
+	# v0.2.3: cobre o canvas REAL (1600x720 no moto g06), não 1280x720 —
+	# antes o cenário terminava no meio da tela e sobrava faixa vazia.
+	var view := _view_size()
+	_bg.position = view * 0.5
+	var s := maxf(view.x / tex.get_width(), view.y / tex.get_height())
+	_bg.scale = Vector2(s, s)
+	add_child(_bg)
 	# Véu escuro em cima do cenário para os sprites saltarem, como em SoR4.
-	var veil := ColorRect.new()
-	veil.color = Color(0.03, 0.02, 0.08, 0.25)
-	veil.position = Vector2(0, 0)
-	veil.size = Vector2(1280, 720)
-	add_child(veil)
+	_veil = ColorRect.new()
+	_veil.color = Color(0.03, 0.02, 0.08, 0.25)
+	_veil.position = Vector2(0, 0)
+	_veil.size = view
+	add_child(_veil)
 
 func _build_camera() -> void:
 	_camera = Camera2D.new()
-	_camera.position = Vector2(640, 360)
+	_camera.position = _view_size() * 0.5 # v0.2.3: centro do canvas real.
 	add_child(_camera)
 	_camera.make_current()
 
@@ -235,23 +292,24 @@ func _style_button(b: Button, bg: Color) -> void:
 	# para compatibilidade com as chamadas antigas.
 	EcosTheme.style_button(b, "dark", 22)
 
+var _hud_left: VBoxContainer
+var _hud_right: VBoxContainer
+var _pause_btn: Button
+
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	add_child(_hud)
-	# P0-11: safe-area em paisagem (notch / barra de gestos do celular).
-	var safe := DisplayServer.get_display_safe_area()
 
 	# Canto superior esquerdo: retrato, nome, vida e especial.
-	var left := VBoxContainer.new()
-	left.position = Vector2(16 + safe.position.x, 12 + safe.position.y)
-	left.add_theme_constant_override("separation", 4)
-	_hud.add_child(left)
+	_hud_left = VBoxContainer.new()
+	_hud_left.add_theme_constant_override("separation", 4)
+	_hud.add_child(_hud_left)
 	var top_row := HBoxContainer.new()
 	top_row.add_theme_constant_override("separation", 8)
-	left.add_child(top_row)
+	_hud_left.add_child(top_row)
 	var face := TextureRect.new()
 	face.texture = load("res://assets/sprites/face-%s.jpg" % String(hero["id"]))
-	face.custom_minimum_size = Vector2(56, 56)
+	face.custom_minimum_size = Vector2(64, 64)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	top_row.add_child(face)
@@ -259,66 +317,64 @@ func _build_hud() -> void:
 	top_row.add_child(name_col)
 	var name_label := Label.new()
 	name_label.text = String(hero["name"])
-	EcosTheme.style_label(name_label, 28, EcosData.COLOR_GOLD)
+	EcosTheme.style_label(name_label, 32, EcosData.COLOR_GOLD)
 	name_col.add_child(name_label)
 	var role_label := Label.new()
 	role_label.text = String(hero["role"])
-	EcosTheme.style_label(role_label, 15, EcosData.COLOR_MUTED, false)
+	EcosTheme.style_label(role_label, 17, EcosData.COLOR_MUTED, false)
 	name_col.add_child(role_label)
 	_hp_bar = ProgressBar.new()
-	_hp_bar.custom_minimum_size = Vector2(260, 16)
+	_hp_bar.custom_minimum_size = Vector2(300, 18)
 	_hp_bar.max_value = int(hero["hp"])
 	_hp_bar.value = int(hero["hp"])
 	_hp_bar.show_percentage = false
 	EcosTheme.style_bar(_hp_bar, EcosData.COLOR_GOLD)
-	left.add_child(_hp_bar)
+	_hud_left.add_child(_hp_bar)
 	_sp_bar = ProgressBar.new()
-	_sp_bar.custom_minimum_size = Vector2(260, 10)
+	_sp_bar.custom_minimum_size = Vector2(300, 12)
 	_sp_bar.max_value = 100
 	_sp_bar.value = 0
 	_sp_bar.show_percentage = false
 	EcosTheme.style_bar(_sp_bar, EcosData.COLOR_VIOLET)
-	left.add_child(_sp_bar)
+	_hud_left.add_child(_sp_bar)
 	_hp_label = Label.new()
 	_hp_label.text = "ESPECIAL: Eco de %s" % String(hero["ancestor"])
-	EcosTheme.style_label(_hp_label, 14, EcosData.COLOR_VIOLET_LIGHT, false)
-	left.add_child(_hp_label)
+	EcosTheme.style_label(_hp_label, 16, EcosData.COLOR_VIOLET_LIGHT, false)
+	_hud_left.add_child(_hp_label)
 
 	# Canto superior direito: pontos, tempo e onda.
-	var right := VBoxContainer.new()
-	right.position = Vector2(safe.end.x - 260, 12 + safe.position.y)
-	right.custom_minimum_size = Vector2(244, 0)
-	right.alignment = BoxContainer.ALIGNMENT_END
-	_hud.add_child(right)
+	_hud_right = VBoxContainer.new()
+	_hud_right.custom_minimum_size = Vector2(280, 0)
+	_hud_right.alignment = BoxContainer.ALIGNMENT_END
+	_hud.add_child(_hud_right)
 	_score_label = Label.new()
 	_score_label.text = "PONTOS 0"
-	EcosTheme.style_label(_score_label, 26, EcosData.COLOR_TEXT)
+	EcosTheme.style_label(_score_label, 30, EcosData.COLOR_TEXT)
 	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(_score_label)
+	_hud_right.add_child(_score_label)
 	_time_label = Label.new()
 	_time_label.text = "00:00"
-	EcosTheme.style_label(_time_label, 18, EcosData.COLOR_MUTED, false)
+	EcosTheme.style_label(_time_label, 20, EcosData.COLOR_MUTED, false)
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(_time_label)
+	_hud_right.add_child(_time_label)
 	_wave_label = Label.new()
 	_wave_label.text = "ONDA 1/3"
-	EcosTheme.style_label(_wave_label, 20, EcosData.COLOR_GOLD)
+	EcosTheme.style_label(_wave_label, 23, EcosData.COLOR_GOLD)
 	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right.add_child(_wave_label)
+	_hud_right.add_child(_wave_label)
 
 	# Barra do chefe, topo centro.
 	_boss_box = VBoxContainer.new()
-	_boss_box.position = Vector2(440, 12)
 	_boss_box.custom_minimum_size = Vector2(400, 0)
 	_boss_box.visible = false
 	_hud.add_child(_boss_box)
 	var boss_name := Label.new()
 	boss_name.text = "CHEFE"
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	EcosTheme.style_label(boss_name, 18, EcosData.COLOR_RED)
+	EcosTheme.style_label(boss_name, 20, EcosData.COLOR_RED)
 	_boss_box.add_child(boss_name)
 	_boss_bar = ProgressBar.new()
-	_boss_bar.custom_minimum_size = Vector2(400, 14)
+	_boss_bar.custom_minimum_size = Vector2(400, 16)
 	_boss_bar.show_percentage = false
 	EcosTheme.style_bar(_boss_bar, EcosData.COLOR_RED)
 	_boss_box.add_child(_boss_bar)
@@ -334,26 +390,26 @@ func _build_hud() -> void:
 		pips.add_child(pip)
 		_boss_pips.append(pip)
 
-	# Contador de combo (P1-6) no canto inferior esquerdo.
+	# Contador de combo (P1-6) no topo-centro, abaixo da barra do chefe.
+	# v0.2.3: antes ficava no canto inferior esquerdo, atrás do joystick.
 	_combo_label = Label.new()
-	_combo_label.position = Vector2(16, 640)
-	EcosTheme.style_label(_combo_label, 32, EcosData.COLOR_GOLD)
+	_combo_label.custom_minimum_size = Vector2(300, 44)
+	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	EcosTheme.style_label(_combo_label, 36, EcosData.COLOR_GOLD)
 	_hud.add_child(_combo_label)
 
 	# Dicas de tutorial (P1-1) na primeira fase do modo História.
 	_tutorial_label = Label.new()
-	_tutorial_label.position = Vector2(240, 640)
 	_tutorial_label.custom_minimum_size = Vector2(800, 40)
 	_tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	EcosTheme.style_label(_tutorial_label, 20, EcosData.COLOR_VIOLET_LIGHT, false)
+	EcosTheme.style_label(_tutorial_label, 22, EcosData.COLOR_VIOLET_LIGHT, false)
 	_hud.add_child(_tutorial_label)
 
 	# Mensagem central (avisos de onda, fase 2 do chefe, especial).
 	_msg_label = Label.new()
-	_msg_label.position = Vector2(240, 300)
 	_msg_label.custom_minimum_size = Vector2(800, 60)
 	_msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	EcosTheme.style_label(_msg_label, 36, EcosData.COLOR_GOLD_LIGHT)
+	EcosTheme.style_label(_msg_label, 40, EcosData.COLOR_GOLD_LIGHT)
 	_hud.add_child(_msg_label)
 
 	_flash = ColorRect.new()
@@ -362,16 +418,41 @@ func _build_hud() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_flash)
 
-	var pause_btn := Button.new()
-	pause_btn.text = "II"
-	pause_btn.position = Vector2(safe.end.x - 60, 92 + safe.position.y)
-	pause_btn.custom_minimum_size = Vector2(44, 44)
-	_style_button(pause_btn, EcosData.COLOR_PANEL)
-	pause_btn.pressed.connect(_toggle_pause)
-	_hud.add_child(pause_btn)
+	_pause_btn = Button.new()
+	_pause_btn.text = "II"
+	_pause_btn.custom_minimum_size = Vector2(52, 52)
+	_style_button(_pause_btn, EcosData.COLOR_PANEL)
+	_pause_btn.pressed.connect(_toggle_pause)
+	_hud.add_child(_pause_btn)
+
+	_layout_hud()
+
+func _layout_hud() -> void:
+	# v0.2.3: todas as posições do HUD são calculadas a partir do canvas
+	# real e da área segura convertida — antes eram fixas em 1280x720 e
+	# com a safe-area em pixels da tela, então na tela 1600x720 do moto
+	# g06 o HUD ficava deslocado e os botões fora da borda.
+	if _hud == null:
+		return
+	var view := _view_size()
+	var safe := _safe_canvas()
+	var top := 12.0 + safe.position.y
+	_hud_left.position = Vector2(16 + safe.position.x, top)
+	_hud_right.position = Vector2(safe.end.x - 296.0, top)
+	_boss_box.position = Vector2(view.x * 0.5 - 200.0, top)
+	_combo_label.position = Vector2(view.x * 0.5 - 150.0, top + 88.0)
+	_tutorial_label.position = Vector2(view.x * 0.5 - 400.0, view.y - 84.0)
+	_msg_label.position = Vector2(view.x * 0.5 - 400.0, view.y * 0.42)
+	_pause_btn.position = Vector2(safe.end.x - 68.0, 100.0 + safe.position.y)
+
+const JOY_SIZE := 180.0 # v0.2.3: joystick maior (era 160) p/ o celular.
+const JOY_KNOB := 72.0
 
 func _build_touch_controls() -> void:
-	# Joystick virtual à esquerda, botões grandes à direita.
+	# Joystick virtual à esquerda, botões grandes à direita — todos
+	# ancorados nas bordas REAIS do canvas e na área segura (v0.2.3).
+	# Antes as posições eram fixas em 1280x720: na tela 1600x720 do moto
+	# g06 os botões ficavam longe da borda direita e o MAG cortava embaixo.
 	# BUG v0.2 (achado no teste do Jinho): os dois ColorRects filhos da
 	# base do joystick tinham mouse_filter STOP (padrão) e cobriam toda
 	# a área — o toque batia neles e NUNCA chegava ao gui_input da base.
@@ -379,42 +460,41 @@ func _build_touch_controls() -> void:
 	# joystick não andava para lado nenhum. Correção: filhos com
 	# MOUSE_FILTER_IGNORE + tamanho explícito da base.
 	_joy_base = Control.new()
-	_joy_base.position = Vector2(36, 520)
-	_joy_base.size = Vector2(160, 160)
-	_joy_base.custom_minimum_size = Vector2(160, 160)
+	_joy_base.size = Vector2(JOY_SIZE, JOY_SIZE)
+	_joy_base.custom_minimum_size = Vector2(JOY_SIZE, JOY_SIZE)
 	_joy_base.gui_input.connect(_on_joy_input)
 	_hud.add_child(_joy_base)
 	# v0.2.2: base circular com anel dourado (antes era um quadrado).
 	var base_circle := TextureRect.new()
-	base_circle.texture = EcosTheme.joystick_base_texture(160)
+	base_circle.texture = EcosTheme.joystick_base_texture(int(JOY_SIZE))
 	base_circle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	base_circle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	base_circle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	base_circle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_joy_base.add_child(base_circle)
 	_joy_knob = TextureRect.new()
-	_joy_knob.texture = EcosTheme.joystick_knob_texture(64)
+	_joy_knob.texture = EcosTheme.joystick_knob_texture(int(JOY_KNOB))
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_joy_knob.custom_minimum_size = Vector2(64, 64)
-	_joy_knob.size = Vector2(64, 64)
-	_joy_knob.position = Vector2(48, 48)
+	_joy_knob.custom_minimum_size = Vector2(JOY_KNOB, JOY_KNOB)
+	_joy_knob.size = Vector2(JOY_KNOB, JOY_KNOB)
+	_joy_knob.position = Vector2((JOY_SIZE - JOY_KNOB) * 0.5, (JOY_SIZE - JOY_KNOB) * 0.5)
 	_joy_knob.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_joy_knob.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_joy_base.add_child(_joy_knob)
 
+	# Botões de ação: [texto, ação, offset da borda direita, offset da borda de baixo].
 	var actions := [
-		["ATK", "attack", Vector2(1130, 556)],
-		["DEF", "defense", Vector2(1030, 616)],
-		["MAG", "magic", Vector2(1130, 640)],
-		["ESP", "special", Vector2(1030, 516)],
-		["TROCAR", "swap", Vector2(900, 616)],
+		["ATK", "attack", 78.0, 92.0],
+		["DEF", "defense", 178.0, 32.0],
+		["MAG", "magic", 78.0, 8.0],
+		["ESP", "special", 178.0, 132.0],
+		["TROCAR", "swap", 308.0, 32.0],
 	]
 	for a in actions:
 		var b := Button.new()
 		b.text = String(a[0])
-		b.position = a[2]
-		b.custom_minimum_size = Vector2(72, 72)
-		EcosTheme.style_touch_button(b, 26) # v0.2.2: redondo, gradiente, pressionado visível.
+		b.custom_minimum_size = Vector2(84, 84) # v0.2.3: botões 72 -> 84.
+		EcosTheme.style_touch_button(b, 28) # v0.2.2: redondo, gradiente, pressionado visível.
 		var action_name := String(a[1])
 		if action_name == "swap":
 			b.pressed.connect(_on_swap_pressed)
@@ -422,9 +502,27 @@ func _build_touch_controls() -> void:
 			b.button_down.connect(func() -> void: Input.action_press(action_name))
 			b.button_up.connect(func() -> void: Input.action_release(action_name))
 		_hud.add_child(b)
+		_touch_buttons.append([b, float(a[2]), float(a[3])])
+	_layout_touch_controls()
+
+func _layout_touch_controls() -> void:
+	# v0.2.3: joystick e botões seguem as bordas reais do canvas.
+	if _hud == null or _joy_base == null:
+		return
+	var view := _view_size()
+	var safe := _safe_canvas()
+	_joy_base.position = Vector2(36 + safe.position.x, safe.end.y - JOY_SIZE - 36.0)
+	for entry in _touch_buttons:
+		var b: Button = entry[0]
+		if b != null and is_instance_valid(b):
+			b.position = Vector2(safe.end.x - float(entry[1]) - 84.0, safe.end.y - float(entry[2]) - 84.0)
 
 func _joy_apply(local_pos: Vector2, index: int, pressed: bool, is_drag: bool) -> void:
 	# Núcleo do joystick, usado pelo gui_input e pelo fallback em _input.
+	# Geometria v0.2.3 (base 180, botão 72): centro 90, curso máximo 63,
+	# repouso 54, deadzone ~16 px.
+	var joy_center := Vector2(JOY_SIZE * 0.5, JOY_SIZE * 0.5)
+	var joy_rest := Vector2((JOY_SIZE - JOY_KNOB) * 0.5, (JOY_SIZE - JOY_KNOB) * 0.5)
 	if pressed and not is_drag:
 		_joy_active = true
 		_joy_id = index
@@ -432,23 +530,22 @@ func _joy_apply(local_pos: Vector2, index: int, pressed: bool, is_drag: bool) ->
 	if not _joy_active or index != _joy_id:
 		return
 	if is_drag:
-		var center := Vector2(80, 80)
-		var offset: Vector2 = local_pos - center
-		# Deadzone: empurrão menor que ~14 px não move (dedo tremendo).
-		if offset.length() < 14.0:
-			_joy_knob.position = Vector2(48, 48)
+		var offset: Vector2 = local_pos - joy_center
+		# Deadzone: empurrão menor que ~16 px não move (dedo tremendo).
+		if offset.length() < 16.0:
+			_joy_knob.position = joy_rest
 			if player != null:
 				player.set_touch_move(Vector2.ZERO)
 			return
-		if offset.length() > 56.0:
-			offset = offset.normalized() * 56.0
-		_joy_knob.position = center + offset - Vector2(32, 32)
+		if offset.length() > 63.0:
+			offset = offset.normalized() * 63.0
+		_joy_knob.position = joy_center + offset - Vector2(JOY_KNOB * 0.5, JOY_KNOB * 0.5)
 		if player != null:
-			player.set_touch_move(offset / 56.0)
+			player.set_touch_move(offset / 63.0)
 	else:
 		_joy_active = false
 		_joy_id = -1
-		_joy_knob.position = Vector2(48, 48)
+		_joy_knob.position = joy_rest
 		if player != null:
 			player.set_touch_move(Vector2.ZERO)
 
@@ -494,14 +591,16 @@ func _input(event: InputEvent) -> void:
 func _spawn_player() -> void:
 	player = EcosPlayer.new()
 	player.setup(hero, self)
-	player.position = Vector2(220, 540)
+	player.set_stage_bounds(_view_size())
+	player.position = Vector2(220, _view_size().y - 180.0)
 	player.hp_changed.connect(_on_player_hp)
 	player.special_changed.connect(_on_player_special)
 	player.died.connect(_on_player_died)
 	add_child(player)
 	partner_player = EcosPlayer.new()
 	partner_player.setup(partner, self)
-	partner_player.position = Vector2(150, 580)
+	partner_player.set_stage_bounds(_view_size())
+	partner_player.position = Vector2(150, _view_size().y - 140.0)
 	partner_player.visible = false
 	partner_player.set_physics_process(false)
 	# O HUD segue quem estiver ativo: os dois heróis alimentam as mesmas barras.
@@ -560,7 +659,7 @@ func _start_wave(index: int) -> void:
 			return
 		_wave_label.text = "TREINO"
 		_show_msg("TREINO — TESTE OS GOLPES")
-		_spawn_enemy("coletor", Vector2(900, 540))
+		_spawn_enemy("coletor", Vector2(_view_size().x * 0.7, _view_size().y - 180.0))
 		return
 	var stage: Dictionary = EcosData.STAGES[stage_index]
 	var waves: Array = stage["waves"]
@@ -569,10 +668,11 @@ func _start_wave(index: int) -> void:
 		return
 	_wave_label.text = "ONDA %d/%d" % [index + 1, waves.size()]
 	_show_msg("ONDA %d" % (index + 1))
+	EcosCrashLog.step("onda %d/%d da fase %d — inimigos vivos: %d" % [index + 1, waves.size(), stage_index + 1, _enemies.size()])
 	var ids: Array = waves[index]
-	var x := 900.0
+	var x := _view_size().x * 0.7
 	for enemy_id in ids:
-		_spawn_enemy(String(enemy_id), Vector2(x, randf_range(470.0, 620.0)))
+		_spawn_enemy(String(enemy_id), Vector2(x, randf_range(_view_size().y - 250.0, _view_size().y - 100.0)))
 		x += 110.0
 
 func _spawn_enemy(enemy_id: String, pos: Vector2) -> void:
@@ -584,6 +684,7 @@ func _spawn_enemy(enemy_id: String, pos: Vector2) -> void:
 	data["atk"] = int(int(data["atk"]) * mult)
 	var e := EcosEnemy.new()
 	e.setup(data, self, player)
+	e.set_stage_bounds(_view_size())
 	e.position = pos
 	e.died.connect(_on_enemy_died)
 	add_child(e)
@@ -595,8 +696,9 @@ func _spawn_boss() -> void:
 	play_sfx("boss")
 	if _stage_music != null:
 		_stage_music.play_boss()
+	EcosCrashLog.step("chefe surgiu: %s" % String(EcosData.ENEMIES[boss_id]["name"]))
 	_show_msg("MINI-CHEFE: %s" % String(EcosData.ENEMIES[boss_id]["name"]))
-	_spawn_enemy(boss_id, Vector2(1000, 540))
+	_spawn_enemy(boss_id, Vector2(_view_size().x - 280.0, _view_size().y - 180.0))
 	boss = _enemies[_enemies.size() - 1]
 	_boss_box.visible = true
 	_boss_bar.max_value = boss.max_hp
@@ -625,6 +727,7 @@ func _stage_clear() -> void:
 	var bonus := 500 + int(maxf(0.0, 120.0 - stage_time)) * 10
 	score += bonus
 	_score_label.text = "PONTOS %d" % score
+	EcosCrashLog.step("fase %d limpa — bonus %d, pontos %d" % [stage_index + 1, bonus, score])
 	_show_msg("FASE COMPLETA! +%d" % bonus)
 	if _stage_music != null:
 		_stage_music.stop()
@@ -678,6 +781,7 @@ func _on_player_died() -> void:
 	_hero_died = true
 	_combo_count = 0
 	_update_combo_label()
+	EcosCrashLog.step("heroi caiu — game over em 1.6s (pontos: %d)" % score)
 	_show_msg("VOCÊ CAIU...")
 	await get_tree().create_timer(1.6).timeout
 	if not is_inside_tree():
@@ -688,6 +792,7 @@ func _on_player_died() -> void:
 func boss_phase_two(e: EcosEnemy) -> void:
 	if not is_inside_tree() or not is_instance_valid(e):
 		return
+	EcosCrashLog.step("chefe fase 2: %s" % String(e.data["name"]))
 	_show_msg("%s — FASE 2!" % String(e.data["name"]))
 	add_trauma(0.55)
 	play_sfx("boss")
@@ -901,6 +1006,19 @@ func _physics_process(delta: float) -> void:
 	var seconds := int(stage_time) % 60
 	_time_label.text = "%02d:%02d" % [minutes, seconds]
 
+	# v0.2.3 — batimento do log de diagnóstico: a cada 5 s grava o que o
+	# jogo estava fazendo. Se o app fechar, a última linha do log mostra
+	# o instante exato (tempo, vida, inimigos, pontos, tamanho da tela).
+	_heartbeat_timer += delta
+	if _heartbeat_timer >= EcosCrashLog.HEARTBEAT_SECONDS:
+		_heartbeat_timer = 0.0
+		EcosCrashLog.step("fase: t=%.0fs hp=%d/%d inimigos=%d pontos=%d tela=%s" % [
+			stage_time,
+			player.hp if player != null else -1,
+			player.max_hp if player != null else -1,
+			_enemies.size(), score, _view_size(),
+		])
+
 	if _waiting_next_wave:
 		_wave_timer -= delta
 		if _wave_timer <= 0.0:
@@ -960,7 +1078,7 @@ func _physics_process(delta: float) -> void:
 		area.position += dir * speed * delta
 		var life: float = area.get_meta("life") - delta
 		area.set_meta("life", life)
-		var dead: bool = life <= 0.0 or area.position.x < -40.0 or area.position.x > 1320.0
+		var dead: bool = life <= 0.0 or area.position.x < -40.0 or area.position.x > _view_size().x + 40.0
 		if not dead:
 			if bool(area.get_meta("from_player")):
 				for e in _enemies.duplicate():

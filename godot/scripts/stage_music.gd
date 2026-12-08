@@ -23,6 +23,12 @@ const SLOTS := {
 var _player: AudioStreamPlayer
 var _current := ""
 
+# v0.2.3: o loop procedural era regenerado do zero a cada troca de slot
+# (início da fase, chefe, volta do chefe) — ~100 ms neste CPU, ~1 s no
+# Helio G81 do moto g06, travando o jogo no meio da luta. Cada
+# combinação (bpm, padrão) agora é gerada uma só vez por sessão.
+static var _loop_cache: Dictionary = {}
+
 func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = "Music"
@@ -57,7 +63,10 @@ func play_slot(slot: String, bpm: float, pattern: int) -> void:
 	if has_track(slot):
 		_player.stream = load(String(SLOTS[slot]))
 	else:
-		_player.stream = _render_funk_loop(bpm, pattern)
+		var key := "%s_%d" % [str(bpm), pattern]
+		if not _loop_cache.has(key):
+			_loop_cache[key] = _render_funk_loop(bpm, pattern)
+		_player.stream = _loop_cache[key]
 	_player.play()
 
 func stop() -> void:

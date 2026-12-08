@@ -111,7 +111,7 @@ static func style_button(b: Button, kind: String = "dark", font_size: int = 24) 
 	var bottom := PANEL_BOTTOM
 	var border := GOLD
 	var font_color := TEXT
-	var radius := 18
+	var radius := 12 # v0.2.3: textura base menor (160x64), raio proporcional.
 	match kind:
 		"gold":
 			top = Color("ffe1a1")
@@ -130,49 +130,53 @@ static func style_button(b: Button, kind: String = "dark", font_size: int = 24) 
 			top = Color("6d28d9")
 			bottom = Color("1e0a3c")
 			border = GOLD
-			radius = 38
-	var w := 256
-	var h := 96
+			radius = 26
+	# v0.2.3: textura base 160x64 (antes 256x96) — 4x menos pixels por
+	# botão. O gradiente é liso e a StyleBoxTexture estica mesmo assim,
+	# então o visual não muda; mas no Helio G81 do moto g06 cada tela
+	# com botões travava ~1 s no thread principal gerando essas texturas.
+	var w := 160
+	var h := 64
 	var normal := StyleBoxTexture.new()
 	normal.texture = _rounded_gradient(w, h, top, bottom, border, 2, radius)
-	normal.texture_margin_left = 14
-	normal.texture_margin_right = 14
-	normal.texture_margin_top = 10
-	normal.texture_margin_bottom = 10
-	normal.content_margin_left = 18
-	normal.content_margin_right = 18
-	normal.content_margin_top = 8
-	normal.content_margin_bottom = 8
+	normal.texture_margin_left = 9
+	normal.texture_margin_right = 9
+	normal.texture_margin_top = 7
+	normal.texture_margin_bottom = 7
+	normal.content_margin_left = 12
+	normal.content_margin_right = 12
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 6
 	var hover := StyleBoxTexture.new()
 	hover.texture = _rounded_gradient(w, h, top, bottom, border, 3, radius, 0.12)
-	hover.texture_margin_left = 14
-	hover.texture_margin_right = 14
-	hover.texture_margin_top = 10
-	hover.texture_margin_bottom = 10
-	hover.content_margin_left = 18
-	hover.content_margin_right = 18
-	hover.content_margin_top = 8
-	hover.content_margin_bottom = 8
+	hover.texture_margin_left = 9
+	hover.texture_margin_right = 9
+	hover.texture_margin_top = 7
+	hover.texture_margin_bottom = 7
+	hover.content_margin_left = 12
+	hover.content_margin_right = 12
+	hover.content_margin_top = 6
+	hover.content_margin_bottom = 6
 	var pressed := StyleBoxTexture.new()
 	pressed.texture = _rounded_gradient(w, h, top, bottom, GOLD_LIGHT, 3, radius, 0.28)
-	pressed.texture_margin_left = 14
-	pressed.texture_margin_right = 14
-	pressed.texture_margin_top = 10
-	pressed.texture_margin_bottom = 10
-	pressed.content_margin_left = 18
-	pressed.content_margin_right = 18
-	pressed.content_margin_top = 10
-	pressed.content_margin_bottom = 6
+	pressed.texture_margin_left = 9
+	pressed.texture_margin_right = 9
+	pressed.texture_margin_top = 7
+	pressed.texture_margin_bottom = 7
+	pressed.content_margin_left = 12
+	pressed.content_margin_right = 12
+	pressed.content_margin_top = 8
+	pressed.content_margin_bottom = 4
 	var disabled := StyleBoxTexture.new()
 	disabled.texture = _rounded_gradient(w, h, Color("3f3f46"), Color("18181b"), Color("52525b"), 2, radius)
-	disabled.texture_margin_left = 14
-	disabled.texture_margin_right = 14
-	disabled.texture_margin_top = 10
-	disabled.texture_margin_bottom = 10
-	disabled.content_margin_left = 18
-	disabled.content_margin_right = 18
-	disabled.content_margin_top = 8
-	disabled.content_margin_bottom = 8
+	disabled.texture_margin_left = 9
+	disabled.texture_margin_right = 9
+	disabled.texture_margin_top = 7
+	disabled.texture_margin_bottom = 7
+	disabled.content_margin_left = 12
+	disabled.content_margin_right = 12
+	disabled.content_margin_top = 6
+	disabled.content_margin_bottom = 6
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)

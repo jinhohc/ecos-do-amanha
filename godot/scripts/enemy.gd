@@ -7,8 +7,18 @@ extends CharacterBody2D
 
 signal died(enemy: EcosEnemy)
 
-const FLOOR_TOP := 430.0
-const FLOOR_BOTTOM := 660.0
+# v0.2.3: limites do palco eram consts de 1280x720 — agora seguem o
+# canvas real (1600x720 no moto g06 em paisagem). Valores padrão = 1280x720.
+var floor_top := 430.0
+var floor_bottom := 660.0
+var wall_left := 40.0
+var wall_right := 1240.0
+
+func set_stage_bounds(view: Vector2) -> void:
+	floor_top = view.y - 290.0
+	floor_bottom = view.y - 60.0
+	wall_left = 40.0
+	wall_right = view.x - 40.0
 
 var data: Dictionary = {}
 var max_hp := 48
@@ -222,7 +232,7 @@ func _physics_process(delta: float) -> void:
 				velocity = Vector2.ZERO
 				_try_melee(dist)
 		"flyer":
-			var hover_y := 470.0 + sin(_bob_time) * 26.0
+			var hover_y := floor_top + 40.0 + sin(_bob_time) * 26.0
 			if dist > 300.0:
 				velocity = dir * move_speed * speed_mult
 			else:
@@ -245,8 +255,8 @@ func _physics_process(delta: float) -> void:
 		_play_anim("idle")
 
 	move_and_slide()
-	position.y = clampf(position.y, FLOOR_TOP, FLOOR_BOTTOM)
-	position.x = clampf(position.x, 40.0, 1240.0)
+	position.y = clampf(position.y, floor_top, floor_bottom)
+	position.x = clampf(position.x, wall_left, wall_right)
 
 	if dir.x != 0.0:
 		_sprite.scale.x = absf(_sprite.scale.x) * (1 if dir.x > 0.0 else -1)

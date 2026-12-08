@@ -38,6 +38,10 @@ var _select_buttons: Dictionary = {}
 func _ready() -> void:
 	# P0-4: teto de 60 fps (o jogo é 2D; acima disso só gasta bateria).
 	Engine.max_fps = 60
+	# v0.2.3: registro de diagnóstico — cada sessão abre um cabeçalho no
+	# log e cada passo importante vira uma linha com hora (ver crash_log.gd).
+	EcosCrashLog.init()
+	EcosCrashLog.step("app iniciou — tela %s" % DisplayServer.window_get_size())
 	# P0-10: buses separados — Música, SFX e UI com volumes próprios.
 	for bus_name in ["Music", "SFX", "UI"]:
 		if AudioServer.get_bus_index(bus_name) == -1:
@@ -53,6 +57,50 @@ func _ready() -> void:
 	_apply_saved_controls()
 	_load_save()
 	_show_title()
+
+func _notification(what: int) -> void:
+	# v0.2.3: se o engine avisar de um crash, grava a linha final no log
+	# antes de fechar — é a última chance de deixar o rastro do que
+	# estava acontecendo no aparelho. (Nem todo crash nativo passa por
+	# aqui; as linhas de passo do log cobrem o resto.)
+	if what == MainLoop.NOTIFICATION_CRASH:
+		EcosCrashLog.crash_detected()
+
+# ---------- layout adaptável (v0.2.3) ----------
+## O projeto usa stretch canvas_items + aspect expand com base 1280x720.
+## Numa tela 1600x720 (moto g06 em paisagem) o canvas visível é 1600x720:
+## o desenho de 1280 ficava encostado à esquerda, com faixa vazia à
+## direita — "texto muito para a esquerda" e "fase não preenche a tela".
+## ox/oy centralizam o desenho 1280x720 dentro do canvas real (em
+## retrato 720x1600 o canvas é 1280x2844 e o desenho centraliza na
+## vertical). _vw()/_vh() devolvem o canvas real em unidades de mundo.
+
+func _vw() -> float:
+	return get_viewport().get_visible_rect().size.x
+
+func _vh() -> float:
+	return get_viewport().get_visible_rect().size.y
+
+func _ox() -> float:
+	return (_vw() - 1280.0) * 0.5
+
+func _oy() -> float:
+	return (_vh() - 720.0) * 0.5
+
+func _safe_rect() -> Rect2:
+	# Safe-area do sistema (notch / barra de gestos) em coordenadas do
+	# canvas — get_display_safe_area() vem em pixels da tela e precisa
+	# da conversão pela transformada do canvas (antes era usada crua).
+	# v0.2.3: sem área segura válida (headless / sem notch), usa o
+	# canvas inteiro — antes a safe vazia (0,0,0,0) empurrava o HUD
+	# para fora da tela (right=-296, joystick y=-216).
+	var safe := DisplayServer.get_display_safe_area()
+	if safe.size.x <= 0.0 or safe.size.y <= 0.0:
+		return Rect2(Vector2.ZERO, Vector2(_vw(), _vh()))
+	var xf := get_viewport().get_canvas_transform()
+	var tl: Vector2 = xf.affine_inverse() * Vector2(safe.position)
+	var br: Vector2 = xf.affine_inverse() * Vector2(safe.end)
+	return Rect2(tl, br - tl)
 
 func _input(event: InputEvent) -> void:
 	# P0-10: primeiro toque em qualquer lugar destrava o áudio.
@@ -149,6 +197,9 @@ func _clear_screen() -> void:
 	if _screen != null and is_instance_valid(_screen):
 		_screen.queue_free()
 	_screen = null
+	# v0.2.3: o vídeo mora dentro da tela liberada — sem zerar a
+	# referência, qualquer acesso depois dá "previously freed instance".
+	_video = null
 	if _game != null and is_instance_valid(_game):
 		_game.queue_free()
 	_game = null
@@ -165,10 +216,15 @@ func _base_screen() -> Control:
 	return c
 
 func _title_label(parent: Control, text: String, size: int, color: Color, pos: Vector2, width: float, display: bool = true) -> Label:
+	# v0.2.3: o texto é centralizado na largura REAL do canvas (antes o
+	# bloco de 1000 px começava em x=140 fixo e ficava para a esquerda
+	# nas telas mais largas que 1280). A largura pedida é respeitada até
+	# o limite do canvas, com margem lateral.
 	var l := Label.new()
 	l.text = text
-	l.position = pos
-	l.custom_minimum_size = Vector2(width, 0)
+	var w := minf(width, _vw() - 32.0)
+	l.position = Vector2((_vw() - w) * 0.5, pos.y + _oy())
+	l.custom_minimum_size = Vector2(w, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	EcosTheme.style_label(l, size, color, display)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -178,9 +234,9 @@ func _title_label(parent: Control, text: String, size: int, color: Color, pos: V
 func _make_button(parent: Control, text: String, pos: Vector2, size: Vector2, kind: String = "dark") -> Button:
 	var b := Button.new()
 	b.text = text
-	b.position = pos
+	b.position = Vector2(pos.x + _ox(), pos.y + _oy())
 	b.custom_minimum_size = size
-	EcosTheme.style_button(b, kind, 24)
+	EcosTheme.style_button(b, kind, 28) # v0.2.3: fonte dos botões 24 -> 28.
 	parent.add_child(b)
 	return b
 
@@ -189,37 +245,42 @@ func _make_button(parent: Control, text: String, pos: Vector2, size: Vector2, ki
 func _show_title() -> void:
 	_clear_screen()
 	_controller_test_active = false
+	EcosCrashLog.step("tela: titulo")
 	if _audio_unlocked:
 		_play_opening_music()
 	var c := _base_screen()
-	_title_label(c, "ECOS DO AMANHÃ", 72, EcosData.COLOR_GOLD, Vector2(140, 80), 1000)
+	_title_label(c, "ECOS DO AMANHÃ", 84, EcosData.COLOR_GOLD, Vector2(140, 72), 1000)
 	var strip := TextureRect.new()
 	strip.texture = EcosTheme.adinkra_strip(640, 44)
-	strip.position = Vector2(320, 168)
+	strip.position = Vector2((_vw() - 640.0) * 0.5, 168 + _oy())
 	strip.custom_minimum_size = Vector2(640, 44)
 	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	strip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	c.add_child(strip)
-	_title_label(c, "Herdeiros da Maré", 32, EcosData.COLOR_VIOLET_LIGHT, Vector2(140, 222), 1000)
-	_title_label(c, "Quatro irmãos da Maré guardam os Ecos — a energia astral das lembranças dos antepassados negros da família Ferreira.", 19, EcosData.COLOR_MUTED, Vector2(240, 282), 800, false)
-	var play := _make_button(c, "▶  JOGAR", Vector2(490, 350), Vector2(300, 72), "gold")
+	_title_label(c, "Herdeiros da Maré", 36, EcosData.COLOR_VIOLET_LIGHT, Vector2(140, 222), 1000)
+	_title_label(c, "Quatro irmãos da Maré guardam os Ecos — a energia astral das lembranças dos antepassados negros da família Ferreira.", 22, EcosData.COLOR_MUTED, Vector2(240, 282), 800, false)
+	var play := _make_button(c, "▶  JOGAR", Vector2(460, 350), Vector2(360, 84), "gold")
 	play.pressed.connect(_show_intro_video)
-	var y := 440
+	var y := 446
 	if int(_save.get("unlocked_stage", 0)) >= 1:
-		var cont := _make_button(c, "CONTINUAR — FASE %d" % (int(_save.get("unlocked_stage", 0)) + 1), Vector2(490, y), Vector2(300, 56))
+		var cont := _make_button(c, "CONTINUAR — FASE %d" % (int(_save.get("unlocked_stage", 0)) + 1), Vector2(460, y), Vector2(360, 64))
 		cont.pressed.connect(_continue_game)
-		y += 68
-	var how := _make_button(c, "COMO JOGAR", Vector2(340, y), Vector2(280, 52))
+		y += 76
+	var how := _make_button(c, "COMO JOGAR", Vector2(300, y), Vector2(320, 60))
 	how.pressed.connect(_show_how_to_play)
-	var ctrl := _make_button(c, "TESTE DE CONTROLE", Vector2(660, y), Vector2(280, 52))
+	var ctrl := _make_button(c, "TESTE DE CONTROLE", Vector2(660, y), Vector2(320, 60))
 	ctrl.pressed.connect(_show_controller_test)
-	y += 64
-	var codex := _make_button(c, "CÓDICE DOS ECOS", Vector2(340, y), Vector2(280, 52))
+	y += 72
+	var codex := _make_button(c, "CÓDICE DOS ECOS", Vector2(300, y), Vector2(320, 60))
 	codex.pressed.connect(_show_codex)
-	var codex2 := _make_button(c, "TRILOGIA", Vector2(660, y), Vector2(280, 52))
+	var codex2 := _make_button(c, "TRILOGIA", Vector2(660, y), Vector2(320, 60))
 	codex2.pressed.connect(_show_trilogy)
-	var note := _title_label(c, "Demo com 2 fases · Toque ou controle arcade via USB OTG · Vire o celular para paisagem", 15, EcosData.COLOR_MUTED, Vector2(240, y + 64), 800, false)
-	note.add_theme_font_size_override("font_size", 14)
+	var note := _title_label(c, "Demo com 2 fases · Toque ou controle arcade via USB OTG · Vire o celular para paisagem", 17, EcosData.COLOR_MUTED, Vector2(240, y + 72), 800, false)
+	note.add_theme_font_size_override("font_size", 16)
+	# v0.2.3: diagnóstico no canto superior direito — mostra versão,
+	# aparelho, tela e o log de passos, com botão para copiar o log.
+	var diag := _make_button(c, "DIAGNÓSTICO", Vector2(1090, 16), Vector2(170, 48))
+	diag.pressed.connect(_show_diagnostics)
 
 func _continue_game() -> void:
 	# P0-8: volta de onde parou (fase desbloqueada no save).
@@ -232,8 +293,9 @@ func _continue_game() -> void:
 
 func _show_how_to_play() -> void:
 	_clear_screen()
+	EcosCrashLog.step("tela: como jogar")
 	var c := _base_screen()
-	_title_label(c, "COMO JOGAR", 40, EcosData.COLOR_GOLD, Vector2(140, 60), 1000)
+	_title_label(c, "COMO JOGAR", 46, EcosData.COLOR_GOLD, Vector2(140, 60), 1000)
 	var lines := [
 		"Mover: setas / WASD / joystick virtual / analógico do controle",
 		"ATK (J / botão A): soco — combo de 3 golpes",
@@ -247,23 +309,42 @@ func _show_how_to_play() -> void:
 		"Modo História: 2 fases, com continuação. Modo Arcade: uma vida só, sem salvar.",
 		"Treino: um boneco parado para testar golpes, magia e troca.",
 	]
-	_title_label(c, "\n".join(lines), 19, EcosData.COLOR_TEXT, Vector2(240, 140), 800, false)
-	var back := _make_button(c, "VOLTAR", Vector2(490, 560), Vector2(300, 60))
+	_title_label(c, "\n".join(lines), 22, EcosData.COLOR_TEXT, Vector2(240, 140), 800, false)
+	var back := _make_button(c, "VOLTAR", Vector2(460, 560), Vector2(360, 64))
 	back.pressed.connect(_show_title)
 
 # ---------------- Vídeo de introdução ----------------
 
 func _show_intro_video() -> void:
 	_clear_screen()
+	EcosCrashLog.step("tela: video de introducao")
 	var c := _base_screen()
 	_video = VideoStreamPlayer.new()
-	_video.stream = load("res://assets/video/intro-ecos-do-amanha.ogv")
+	var stream: VideoStream = load("res://assets/video/intro-ecos-do-amanha.ogv")
+	if stream == null:
+		# Vídeo ausente/corrompido: não trava — vai direto aos quadrinhos.
+		EcosCrashLog.step("video: stream nulo, pulando para os quadrinhos")
+		_show_comic()
+		return
+	_video.stream = stream
 	_video.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_video.finished.connect(_show_comic)
 	c.add_child(_video)
 	_video.play()
-	var skip := _make_button(c, "PULAR  »", Vector2(1120, 640), Vector2(140, 48))
+	# v0.2.3 — vigia do vídeo: o Theora 720p é decodificado em software e
+	# é o caminho nativo mais pesado do jogo; se ele não começar a tocar
+	# em 2 s (travamento na decodificação no aparelho), pula sozinho para
+	# os quadrinhos em vez de deixar a tela parada. O botão PULAR continua.
+	_video_watchdog()
+	var skip := _make_button(c, "PULAR  »", Vector2(1100, 640), Vector2(160, 56))
 	skip.pressed.connect(_show_comic)
+
+func _video_watchdog() -> void:
+	await get_tree().create_timer(2.0).timeout
+	if _video != null and is_instance_valid(_video) and _video.is_inside_tree():
+		if not _video.is_playing():
+			EcosCrashLog.step("video: nao comecou em 2s — pulando para os quadrinhos")
+			_show_comic()
 
 # ---------------- Quadrinhos ----------------
 
@@ -272,6 +353,7 @@ func _show_comic() -> void:
 		_video.stop()
 	_clear_screen()
 	_comic_index = 0
+	EcosCrashLog.step("tela: quadrinhos")
 	_show_comic_panel()
 
 func _show_comic_panel() -> void:
@@ -285,10 +367,10 @@ func _show_comic_panel() -> void:
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.modulate = Color(0.55, 0.55, 0.55)
 	c.add_child(bg)
-	_title_label(c, String(panel["text"]), 24, EcosData.COLOR_TEXT, Vector2(140, 480), 1000, false)
-	_title_label(c, "Quadro %d de 4" % (_comic_index + 1), 16, EcosData.COLOR_GOLD, Vector2(140, 600), 1000)
+	_title_label(c, String(panel["text"]), 26, EcosData.COLOR_TEXT, Vector2(140, 480), 1000, false)
+	_title_label(c, "Quadro %d de 4" % (_comic_index + 1), 18, EcosData.COLOR_GOLD, Vector2(140, 600), 1000)
 	var next_text := "PRÓXIMO  »" if _comic_index < 3 else "ESCOLHER HERÓI  »"
-	var next := _make_button(c, next_text, Vector2(980, 640), Vector2(260, 52))
+	var next := _make_button(c, next_text, Vector2(940, 640), Vector2(300, 60))
 	next.pressed.connect(_on_comic_next)
 
 func _on_comic_next() -> void:
@@ -307,11 +389,12 @@ func _show_select() -> void:
 	_timer_active = true
 	_portrait_time = 0.0
 	_select_buttons.clear()
+	EcosCrashLog.step("tela: selecao de heroi")
 	var c := _base_screen()
-	_title_label(c, "ESCOLHA SEU HERÓI", 40, EcosData.COLOR_GOLD, Vector2(140, 14), 1000)
+	_title_label(c, "ESCOLHA SEU HERÓI", 46, EcosData.COLOR_GOLD, Vector2(140, 14), 1000)
 	var strip := TextureRect.new()
 	strip.texture = EcosTheme.adinkra_strip(480, 36)
-	strip.position = Vector2(400, 62)
+	strip.position = Vector2((_vw() - 480.0) * 0.5, 66 + _oy())
 	strip.custom_minimum_size = Vector2(480, 36)
 	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	strip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -321,13 +404,13 @@ func _show_select() -> void:
 	# folha (quadros 0/1/2 em vai-e-vem lento) + balanço suave. Antes era
 	# um TextureRect estático que nunca trocava (bug 1).
 	_portrait = AnimatedSprite2D.new()
-	_portrait.position = Vector2(210, 300)
-	_portrait_base_y = 300.0
+	_portrait.position = Vector2(210 + _ox(), 300 + _oy())
+	_portrait_base_y = 300.0 + _oy()
 	_portrait.scale = Vector2(1.55, 1.55)
 	c.add_child(_portrait)
 	_hero_label = Label.new()
-	_hero_label.position = Vector2(60, 498)
-	_hero_label.custom_minimum_size = Vector2(300, 170)
+	_hero_label.position = Vector2(50 + _ox(), 462 + _oy())
+	_hero_label.custom_minimum_size = Vector2(320, 200)
 	_hero_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hero_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	EcosTheme.style_label(_hero_label, 18, EcosData.COLOR_TEXT, false)
@@ -337,7 +420,7 @@ func _show_select() -> void:
 	# borda dourada (estilo "gold") e os outros ficam no painel escuro.
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.position = Vector2(420, 104)
+	grid.position = Vector2(420 + _ox(), 104 + _oy())
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	c.add_child(grid)
@@ -348,31 +431,31 @@ func _show_select() -> void:
 		b.custom_minimum_size = Vector2(290, 96)
 		b.icon = load("res://assets/sprites/face-%s.jpg" % hero_id)
 		b.expand_icon = true
-		EcosTheme.style_button(b, "dark", 26)
+		EcosTheme.style_button(b, "dark", 28)
 		b.pressed.connect(func() -> void: _on_hero_picked(hero_id))
 		grid.add_child(b)
 		_select_buttons[hero_id] = b
 
 	# Dupla + dificuldade em fileiras compactas.
-	_title_label(c, "DUPLA (parceiro da troca): %s" % _hero_name(partner_hero), 17, EcosData.COLOR_MUTED, Vector2(420, 392), 600, false)
-	var partner_btn := _make_button(c, "TROCAR DUPLA", Vector2(420, 424), Vector2(200, 48))
+	_title_label(c, "DUPLA (parceiro da troca): %s" % _hero_name(partner_hero), 19, EcosData.COLOR_MUTED, Vector2(420, 392), 600, false)
+	var partner_btn := _make_button(c, "TROCAR DUPLA", Vector2(420, 424), Vector2(210, 52))
 	partner_btn.pressed.connect(_cycle_partner)
-	var diff_btn := _make_button(c, "DIFICULDADE: %s" % difficulty.to_upper(), Vector2(640, 424), Vector2(260, 48))
+	var diff_btn := _make_button(c, "DIFICULDADE: %s" % difficulty.to_upper(), Vector2(650, 424), Vector2(280, 52))
 	diff_btn.pressed.connect(func() -> void: _cycle_difficulty(diff_btn))
 
-	# Timer arcade de 30s.
+	# Timer arcade de 30s — alinhado à borda direita real da tela.
 	_timer_label = Label.new()
 	_timer_label.text = "30"
-	_timer_label.position = Vector2(1150, 16)
-	EcosTheme.style_label(_timer_label, 40, EcosData.COLOR_GOLD)
+	_timer_label.position = Vector2(_vw() - 130.0, 16 + _oy())
+	EcosTheme.style_label(_timer_label, 48, EcosData.COLOR_GOLD)
 	c.add_child(_timer_label)
 
 	# Cartões de modo.
-	var story := _make_button(c, "MODO HISTÓRIA\n2 fases · continua", Vector2(420, 492), Vector2(290, 90), "primary")
+	var story := _make_button(c, "MODO HISTÓRIA\n2 fases · continua", Vector2(420, 492), Vector2(300, 96), "primary")
 	story.pressed.connect(func() -> void: _on_mode_picked("story"))
-	var arcade := _make_button(c, "MODO ARCADE\nUma vida só · sem salvar", Vector2(730, 492), Vector2(290, 90), "primary")
+	var arcade := _make_button(c, "MODO ARCADE\nUma vida só · sem salvar", Vector2(740, 492), Vector2(300, 96), "primary")
 	arcade.pressed.connect(func() -> void: _on_mode_picked("arcade"))
-	var training := _make_button(c, "TREINO\nBoneco parado · especial infinito", Vector2(420, 596), Vector2(600, 52))
+	var training := _make_button(c, "TREINO\nBoneco parado · especial infinito", Vector2(420, 604), Vector2(620, 56))
 	training.pressed.connect(func() -> void: _on_mode_picked("training"))
 	_update_hero_label()
 
@@ -402,7 +485,7 @@ func _update_hero_label() -> void:
 	for hero_id in _select_buttons.keys():
 		var b := _select_buttons[hero_id] as Button
 		if b != null and is_instance_valid(b):
-			EcosTheme.style_button(b, "gold" if hero_id == selected_hero else "dark", 26)
+			EcosTheme.style_button(b, "gold" if hero_id == selected_hero else "dark", 28)
 
 func _hero_portrait_frames(hero_id: String) -> SpriteFrames:
 	# Idle animado do retrato: quadro parado + dois quadros de passo em
@@ -423,6 +506,7 @@ func _hero_portrait_frames(hero_id: String) -> SpriteFrames:
 
 func _on_hero_picked(hero_id: String) -> void:
 	selected_hero = hero_id
+	EcosCrashLog.step("heroi escolhido: %s (dupla: %s)" % [hero_id, partner_hero])
 	if partner_hero == hero_id:
 		for h in EcosData.HEROES:
 			if String(h["id"]) != hero_id:
@@ -447,6 +531,7 @@ func _cycle_difficulty(btn: Button) -> void:
 func _on_mode_picked(mode_name: String) -> void:
 	selected_mode = mode_name
 	_timer_active = false
+	EcosCrashLog.step("modo escolhido: %s (heroi: %s)" % [mode_name, selected_hero])
 	_show_versus()
 
 func _process(delta: float) -> void:
@@ -482,28 +567,29 @@ func _show_versus() -> void:
 	# O toque não faz trabalho pesado: a tela abre na hora e o
 	# carregamento da fase acontece em segundo plano (como na v6 HTML5).
 	_clear_screen()
+	EcosCrashLog.step("tela: versus/carregamento (modo: %s)" % selected_mode)
 	var c := _base_screen()
 	var stage: Dictionary = EcosData.STAGES[0]
 	if selected_mode == "training":
-		_title_label(c, "TREINO", 40, EcosData.COLOR_GOLD, Vector2(140, 160), 1000)
-		_title_label(c, "Boneco de treino — teste golpes, magia, esquiva e troca.", 21, EcosData.COLOR_TEXT, Vector2(140, 240), 1000, false)
-		_title_label(c, "O especial fica sempre cheio no treino.", 19, EcosData.COLOR_MUTED, Vector2(140, 300), 1000, false)
+		_title_label(c, "TREINO", 46, EcosData.COLOR_GOLD, Vector2(140, 160), 1000)
+		_title_label(c, "Boneco de treino — teste golpes, magia, esquiva e troca.", 24, EcosData.COLOR_TEXT, Vector2(140, 240), 1000, false)
+		_title_label(c, "O especial fica sempre cheio no treino.", 22, EcosData.COLOR_MUTED, Vector2(140, 300), 1000, false)
 	else:
-		_title_label(c, "VERSUS", 28, EcosData.COLOR_MUTED, Vector2(140, 90), 1000)
-		_title_label(c, String(EcosData.hero_by_id(selected_hero)["name"]), 48, EcosData.COLOR_GOLD, Vector2(140, 160), 1000)
-		_title_label(c, "X", 36, EcosData.COLOR_RED, Vector2(140, 240), 1000)
-		_title_label(c, "CAPITÃO COLETOR", 40, EcosData.COLOR_RED, Vector2(140, 300), 1000)
-	_title_label(c, "Fase 1 — %s" % String(stage["name"]), 20, EcosData.COLOR_TEXT, Vector2(140, 380), 1000)
+		_title_label(c, "VERSUS", 32, EcosData.COLOR_MUTED, Vector2(140, 90), 1000)
+		_title_label(c, String(EcosData.hero_by_id(selected_hero)["name"]), 56, EcosData.COLOR_GOLD, Vector2(140, 160), 1000)
+		_title_label(c, "X", 40, EcosData.COLOR_RED, Vector2(140, 240), 1000)
+		_title_label(c, "CAPITÃO COLETOR", 46, EcosData.COLOR_RED, Vector2(140, 300), 1000)
+	_title_label(c, "Fase 1 — %s" % String(stage["name"]), 22, EcosData.COLOR_TEXT, Vector2(140, 380), 1000)
 	var bar := ProgressBar.new()
 	bar.name = "LoadBar"
-	bar.position = Vector2(390, 460)
-	bar.custom_minimum_size = Vector2(500, 18)
+	bar.position = Vector2((_vw() - 500.0) * 0.5, 460 + _oy())
+	bar.custom_minimum_size = Vector2(500, 20)
 	bar.max_value = 100
 	bar.value = 0
 	bar.show_percentage = false
 	EcosTheme.style_bar(bar, EcosData.COLOR_GOLD)
 	c.add_child(bar)
-	_title_label(c, "CARREGANDO...", 18, EcosData.COLOR_MUTED, Vector2(140, 500), 1000)
+	_title_label(c, "CARREGANDO...", 20, EcosData.COLOR_MUTED, Vector2(140, 500), 1000)
 	# Pré-carrega os recursos da fase 1 em segundo plano — v0.2.1: as
 	# folhas novas dos dois heróis da dupla e dos inimigos, não só os PNGs.
 	var to_load := [
@@ -548,6 +634,10 @@ func _load_progress(paths: Array, bar: ProgressBar) -> void:
 func _start_stage(stage_index: int) -> void:
 	_clear_screen()
 	_stop_music()
+	EcosCrashLog.step("fase %d iniciando (heroi: %s, dupla: %s, modo: %s, tela: %s)" % [
+		stage_index + 1, selected_hero, partner_hero, selected_mode,
+		get_viewport().get_visible_rect().size,
+	])
 	score = 0 if stage_index == 0 else score
 	var game := EcosGame.new()
 	game.stage_index = stage_index
@@ -566,6 +656,7 @@ func _start_stage(stage_index: int) -> void:
 
 func stage_cleared(stage_index: int, new_score: int) -> void:
 	score = new_score
+	EcosCrashLog.step("fase %d completa — pontos: %d" % [stage_index + 1, new_score])
 	_record_progress(stage_index, new_score)
 	_show_stage_clear(stage_index)
 
@@ -574,23 +665,23 @@ func _show_stage_clear(stage_index: int) -> void:
 	_clear_screen()
 	var c := _base_screen()
 	var st := last_stage_stats
-	_title_label(c, "FASE COMPLETA!", 44, EcosData.COLOR_GOLD, Vector2(140, 60), 1000)
+	_title_label(c, "FASE COMPLETA!", 52, EcosData.COLOR_GOLD, Vector2(140, 60), 1000)
 	var stage: Dictionary = EcosData.STAGES[stage_index]
-	_title_label(c, String(stage["name"]), 28, EcosData.COLOR_TEXT, Vector2(140, 130), 1000)
+	_title_label(c, String(stage["name"]), 32, EcosData.COLOR_TEXT, Vector2(140, 130), 1000)
 	var mins := int(float(st.get("time", 0.0))) / 60
 	var secs := int(float(st.get("time", 0.0))) % 60
-	_title_label(c, "RANK  %s" % String(st.get("rank", "C")), 56, EcosData.COLOR_GOLD, Vector2(140, 190), 1000)
+	_title_label(c, "RANK  %s" % String(st.get("rank", "C")), 64, EcosData.COLOR_GOLD, Vector2(140, 190), 1000)
 	var lines := "Tempo: %02d:%02d   ·   Pontos: %d   ·   Combo máximo: x%d" % [mins, secs, int(st.get("score", 0)), int(st.get("max_combo", 0))]
-	_title_label(c, lines, 20, EcosData.COLOR_TEXT, Vector2(140, 270), 1000)
+	_title_label(c, lines, 23, EcosData.COLOR_TEXT, Vector2(140, 270), 1000)
 	var challenges: Array = st.get("challenges", [])
 	var done: Array = st.get("challenges_done", [])
 	var ctext := "DESAFIOS:\n"
 	for i in challenges.size():
 		var mark := "✓" if i < done.size() and bool(done[i]) else "·"
 		ctext += "%s %s\n" % [mark, String(challenges[i])]
-	_title_label(c, ctext, 19, EcosData.COLOR_VIOLET_LIGHT, Vector2(240, 330), 800, false)
+	_title_label(c, ctext, 22, EcosData.COLOR_VIOLET_LIGHT, Vector2(240, 330), 800, false)
 	var go_text := "FASE 2  »" if stage_index == 0 else "VER O FINAL  »"
-	var go := _make_button(c, go_text, Vector2(490, 560), Vector2(300, 64))
+	var go := _make_button(c, go_text, Vector2(460, 560), Vector2(360, 72))
 	if stage_index == 0:
 		go.pressed.connect(_show_versus_stage2)
 	else:
@@ -598,26 +689,28 @@ func _show_stage_clear(stage_index: int) -> void:
 
 func _show_versus_stage2() -> void:
 	_clear_screen()
+	EcosCrashLog.step("tela: versus fase 2")
 	var c := _base_screen()
-	_title_label(c, "FASE 2", 40, EcosData.COLOR_GOLD, Vector2(140, 160), 1000)
-	_title_label(c, "PONTE DA BAÍA", 32, EcosData.COLOR_TEXT, Vector2(140, 230), 1000)
-	_title_label(c, "A Vetor Ônix mandou drones atrás da caçula. Liz ouve os Ecos dentro das máquinas.", 19, EcosData.COLOR_MUTED, Vector2(240, 300), 800, false)
-	var go := _make_button(c, "CONTINUAR  »", Vector2(490, 420), Vector2(300, 64))
+	_title_label(c, "FASE 2", 46, EcosData.COLOR_GOLD, Vector2(140, 160), 1000)
+	_title_label(c, "PONTE DA BAÍA", 36, EcosData.COLOR_TEXT, Vector2(140, 230), 1000)
+	_title_label(c, "A Vetor Ônix mandou drones atrás da caçula. Liz ouve os Ecos dentro das máquinas.", 22, EcosData.COLOR_MUTED, Vector2(240, 300), 800, false)
+	var go := _make_button(c, "CONTINUAR  »", Vector2(460, 420), Vector2(360, 72))
 	go.pressed.connect(func() -> void: _start_stage(1))
 
 func game_over(mode_name: String, final_score: int) -> void:
 	_clear_screen()
 	_play_opening_music()
+	EcosCrashLog.step("game over (modo: %s, pontos: %d)" % [mode_name, final_score])
 	var c := _base_screen()
-	_title_label(c, "FIM DE JOGO", 48, EcosData.COLOR_RED, Vector2(140, 160), 1000)
-	_title_label(c, "Pontos: %d" % final_score, 24, EcosData.COLOR_TEXT, Vector2(140, 240), 1000)
+	_title_label(c, "FIM DE JOGO", 56, EcosData.COLOR_RED, Vector2(140, 160), 1000)
+	_title_label(c, "Pontos: %d" % final_score, 28, EcosData.COLOR_TEXT, Vector2(140, 240), 1000)
 	if mode_name == "story":
-		_title_label(c, "Os Ecos não se apagam. Tente de novo — a família Ferreira não desiste.", 19, EcosData.COLOR_MUTED, Vector2(240, 300), 800, false)
-		var retry := _make_button(c, "TENTAR DE NOVO", Vector2(490, 400), Vector2(300, 64))
+		_title_label(c, "Os Ecos não se apagam. Tente de novo — a família Ferreira não desiste.", 22, EcosData.COLOR_MUTED, Vector2(240, 300), 800, false)
+		var retry := _make_button(c, "TENTAR DE NOVO", Vector2(460, 400), Vector2(360, 72))
 		retry.pressed.connect(func() -> void: _start_stage(0))
 	else:
-		_title_label(c, "Modo Arcade: uma vida só. Sem continuar.", 19, EcosData.COLOR_MUTED, Vector2(240, 300), 800, false)
-	var back := _make_button(c, "VOLTAR AO TÍTULO", Vector2(490, 490), Vector2(300, 56))
+		_title_label(c, "Modo Arcade: uma vida só. Sem continuar.", 22, EcosData.COLOR_MUTED, Vector2(240, 300), 800, false)
+	var back := _make_button(c, "VOLTAR AO TÍTULO", Vector2(460, 490), Vector2(360, 64))
 	back.pressed.connect(_show_title)
 
 # ---------------- Final da demo ----------------
@@ -625,24 +718,25 @@ func game_over(mode_name: String, final_score: int) -> void:
 func _show_ending() -> void:
 	_clear_screen()
 	_play_opening_music()
+	EcosCrashLog.step("tela: final da demo")
 	var c := _base_screen()
-	_title_label(c, "DEMO COMPLETA", 48, EcosData.COLOR_GOLD, Vector2(140, 100), 1000)
-	_title_label(c, "Pontos: %d" % score, 24, EcosData.COLOR_TEXT, Vector2(140, 170), 1000)
+	_title_label(c, "DEMO COMPLETA", 56, EcosData.COLOR_GOLD, Vector2(140, 100), 1000)
+	_title_label(c, "Pontos: %d" % score, 28, EcosData.COLOR_TEXT, Vector2(140, 170), 1000)
 	# v0.2.1: o Colecionador aparece de verdade — sprite novo do fragmento
 	# de Seu Jorge (nunca o Ezequiel). Texto mais estreito para não cobrir.
 	var colec := TextureRect.new()
 	colec.texture = load("res://assets/sprites/colecionador.png")
-	colec.position = Vector2(1010, 130)
+	colec.position = Vector2(1010 + _ox(), 130 + _oy())
 	colec.custom_minimum_size = Vector2(220, 420)
 	colec.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	colec.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	c.add_child(colec)
-	_title_label(c, "Nas sombras da Torre Ônix, alguém coleciona o que o mundo lembra...", 21, EcosData.COLOR_VIOLET_LIGHT, Vector2(240, 240), 740, false)
-	_title_label(c, EcosData.ENDING_TEXT, 19, EcosData.COLOR_TEXT, Vector2(240, 320), 740, false)
-	_title_label(c, "O Colecionador — fragmento de Seu Jorge — será revelado no jogo completo. A demo termina aqui, de propósito: a história continua.", 17, EcosData.COLOR_MUTED, Vector2(240, 480), 740, false)
-	var again := _make_button(c, "JOGAR DE NOVO", Vector2(340, 580), Vector2(280, 60))
+	_title_label(c, "Nas sombras da Torre Ônix, alguém coleciona o que o mundo lembra...", 24, EcosData.COLOR_VIOLET_LIGHT, Vector2(240, 240), 740, false)
+	_title_label(c, EcosData.ENDING_TEXT, 22, EcosData.COLOR_TEXT, Vector2(240, 320), 740, false)
+	_title_label(c, "O Colecionador — fragmento de Seu Jorge — será revelado no jogo completo. A demo termina aqui, de propósito: a história continua.", 19, EcosData.COLOR_MUTED, Vector2(240, 480), 740, false)
+	var again := _make_button(c, "JOGAR DE NOVO", Vector2(300, 580), Vector2(320, 64))
 	again.pressed.connect(_show_select)
-	var back := _make_button(c, "TÍTULO", Vector2(660, 580), Vector2(280, 60))
+	var back := _make_button(c, "TÍTULO", Vector2(660, 580), Vector2(320, 64))
 	back.pressed.connect(_show_title)
 
 # ---------------- Teste de controle (P0-6) ----------------
@@ -650,8 +744,9 @@ func _show_ending() -> void:
 func _show_controller_test() -> void:
 	_clear_screen()
 	_controller_test_active = true
+	EcosCrashLog.step("tela: teste de controle")
 	var c := _base_screen()
-	_title_label(c, "TESTE DE CONTROLE", 36, EcosData.COLOR_GOLD, Vector2(140, 30), 1000)
+	_title_label(c, "TESTE DE CONTROLE", 42, EcosData.COLOR_GOLD, Vector2(140, 30), 1000)
 	var pads := Input.get_connected_joypads()
 	var info := "Nenhum controle conectado.\nConecte um controle arcade via USB OTG e toque em ATUALIZAR."
 	if not pads.is_empty():
@@ -659,28 +754,28 @@ func _show_controller_test() -> void:
 		for id in pads:
 			info += "Controle %d: %s\nGUID: %s\n" % [id, Input.get_joy_name(id), Input.get_joy_guid(id)]
 		info += "\nAperte os botões e mexa os analógicos: os valores aparecem abaixo."
-	_title_label(c, info, 17, EcosData.COLOR_TEXT, Vector2(240, 90), 800, false)
+	_title_label(c, info, 20, EcosData.COLOR_TEXT, Vector2(240, 90), 800, false)
 	var live := Label.new()
-	live.position = Vector2(240, 260)
+	live.position = Vector2(240 + _ox(), 260 + _oy())
 	live.custom_minimum_size = Vector2(800, 80)
-	EcosTheme.style_label(live, 20, EcosData.COLOR_VIOLET_LIGHT, false)
+	EcosTheme.style_label(live, 22, EcosData.COLOR_VIOLET_LIGHT, false)
 	_live_pad = live
 	c.add_child(live)
-	_title_label(c, "REMAPEAR BOTÕES (toque e aperte o botão no controle):", 17, EcosData.COLOR_MUTED, Vector2(240, 350), 800, false)
+	_title_label(c, "REMAPEAR BOTÕES (toque e aperte o botão no controle):", 19, EcosData.COLOR_MUTED, Vector2(240, 350), 800, false)
 	var actions := [["attack", "ATK"], ["defense", "DEF"], ["magic", "MAG"], ["special", "ESP"], ["swap", "TROCAR"], ["dodge", "ESQUIVA"]]
-	var x := 240.0
-	for a in actions:
-		var action_name := String(a[0])
-		var b := _make_button(c, "%s: %s" % [String(a[1]), _remap_label(action_name)], Vector2(x, 390), Vector2(180, 48))
+	# v0.2.3: duas fileiras de 3 — antes o 6º botão caía sobre o 1º
+	# (o x voltava a 240 sem mudar a fileira).
+	for i in actions.size():
+		var action_name := String(actions[i][0])
+		var bx := 300.0 + float(i % 3) * 240.0
+		var by := 390.0 + float(i / 3) * 64.0
+		var b := _make_button(c, "%s: %s" % [String(actions[i][1]), _remap_label(action_name)], Vector2(bx, by), Vector2(210, 52))
 		b.pressed.connect(func() -> void: _start_remap(action_name))
-		x += 190.0
-		if x > 1000.0:
-			x = 240.0
-	var map_btn := _make_button(c, "ADICIONAR MAPEAMENTO PADRÃO", Vector2(340, 460), Vector2(400, 52))
+	var map_btn := _make_button(c, "ADICIONAR MAPEAMENTO PADRÃO", Vector2(300, 530), Vector2(440, 56))
 	map_btn.pressed.connect(_add_default_mapping)
-	var refresh := _make_button(c, "ATUALIZAR", Vector2(760, 460), Vector2(180, 52))
+	var refresh := _make_button(c, "ATUALIZAR", Vector2(760, 530), Vector2(200, 56))
 	refresh.pressed.connect(_show_controller_test)
-	var back := _make_button(c, "VOLTAR", Vector2(490, 540), Vector2(300, 56))
+	var back := _make_button(c, "VOLTAR", Vector2(460, 606), Vector2(360, 60))
 	back.pressed.connect(_show_title)
 
 func _remap_label(action: String) -> String:
@@ -712,27 +807,71 @@ func _add_default_mapping() -> void:
 
 func _show_codex() -> void:
 	_clear_screen()
+	EcosCrashLog.step("tela: codice dos ecos")
 	var c := _base_screen()
-	_title_label(c, "CÓDICE DOS ECOS", 36, EcosData.COLOR_GOLD, Vector2(140, 30), 1000)
-	_title_label(c, "Os Ecos são a energia astral das lembranças e do legado dos antepassados negros da família Ferreira. Eles vivem enquanto a memória é contada em voz alta — e morrem quando alguém apaga a história.", 19, EcosData.COLOR_TEXT, Vector2(240, 90), 800, false)
+	_title_label(c, "CÓDICE DOS ECOS", 42, EcosData.COLOR_GOLD, Vector2(140, 30), 1000)
+	_title_label(c, "Os Ecos são a energia astral das lembranças e do legado dos antepassados negros da família Ferreira. Eles vivem enquanto a memória é contada em voz alta — e morrem quando alguém apaga a história.", 22, EcosData.COLOR_TEXT, Vector2(240, 90), 800, false)
 	var lines := ""
 	for a in EcosData.ANCESTORS:
 		lines += "%s — %s\n%s\n\n" % [String(a[0]), String(a[1]), String(a[2])]
-	_title_label(c, lines, 17, EcosData.COLOR_MUTED, Vector2(240, 180), 800, false)
-	var back := _make_button(c, "VOLTAR", Vector2(490, 620), Vector2(300, 56))
+	_title_label(c, lines, 20, EcosData.COLOR_MUTED, Vector2(240, 180), 800, false)
+	var back := _make_button(c, "VOLTAR", Vector2(460, 620), Vector2(360, 60))
 	back.pressed.connect(_show_title)
 
 func _show_trilogy() -> void:
 	_clear_screen()
+	EcosCrashLog.step("tela: trilogia")
 	var c := _base_screen()
-	_title_label(c, "A TRILOGIA DOS ECOS", 36, EcosData.COLOR_GOLD, Vector2(140, 30), 1000)
+	_title_label(c, "A TRILOGIA DOS ECOS", 42, EcosData.COLOR_GOLD, Vector2(140, 30), 1000)
 	var lines := ""
 	for t in EcosData.TRILOGY:
 		lines += "%s — %s\n%s\n\n" % [String(t["title"]), String(t["subtitle"]), String(t["desc"])]
-	_title_label(c, lines, 18, EcosData.COLOR_TEXT, Vector2(240, 90), 800, false)
-	_title_label(c, "Cada jogo fecha a própria ameaça. O que fica para o próximo são perguntas — não finais em aberto.", 16, EcosData.COLOR_MUTED, Vector2(240, 560), 800, false)
-	var back := _make_button(c, "VOLTAR", Vector2(490, 620), Vector2(300, 56))
+	_title_label(c, lines, 21, EcosData.COLOR_TEXT, Vector2(240, 90), 800, false)
+	_title_label(c, "Cada jogo fecha a própria ameaça. O que fica para o próximo são perguntas — não finais em aberto.", 18, EcosData.COLOR_MUTED, Vector2(240, 560), 800, false)
+	var back := _make_button(c, "VOLTAR", Vector2(460, 620), Vector2(360, 60))
 	back.pressed.connect(_show_title)
+
+# ---------------- Diagnóstico (v0.2.3) ----------------
+
+func _show_diagnostics() -> void:
+	# Tela de diagnóstico: versão, aparelho, tamanho da tela e as
+	# últimas linhas do log de passos. O botão COPIAR LOG põe o log
+	# inteiro na área de transferência — o Jinho cola no WhatsApp e
+	# manda para o dev quando o jogo fechar sozinho no celular.
+	_clear_screen()
+	_controller_test_active = false
+	EcosCrashLog.step("tela: diagnostico")
+	var c := _base_screen()
+	_title_label(c, "DIAGNÓSTICO", 46, EcosData.COLOR_GOLD, Vector2(140, 24), 1000)
+	var info := "Versão do jogo: %s\nEngine: %s\nAparelho: %s\nTela (canvas): %s  ·  janela: %s\nLog: user://diagnostico.log" % [
+		EcosCrashLog.VERSION,
+		Engine.get_version_info()["string"],
+		OS.get_model_name(),
+		get_viewport().get_visible_rect().size,
+		DisplayServer.window_get_size(),
+	]
+	_title_label(c, info, 20, EcosData.COLOR_TEXT, Vector2(240, 84), 900, false)
+	_title_label(c, "ÚLTIMOS PASSOS (a última linha mostra o que o jogo fazia):", 18, EcosData.COLOR_GOLD, Vector2(240, 232), 900, false)
+	var log_label := Label.new()
+	log_label.text = EcosCrashLog.last_lines(12)
+	log_label.position = Vector2((_vw() - 900.0) * 0.5, 264 + _oy())
+	log_label.custom_minimum_size = Vector2(900, 300)
+	log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	log_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	EcosTheme.style_label(log_label, 16, EcosData.COLOR_VIOLET_LIGHT, false)
+	c.add_child(log_label)
+	var copy := _make_button(c, "COPIAR LOG", Vector2(300, 600), Vector2(320, 64), "gold")
+	copy.pressed.connect(_copy_diagnostics_log)
+	var back := _make_button(c, "VOLTAR", Vector2(660, 600), Vector2(320, 64))
+	back.pressed.connect(_show_title)
+
+func _copy_diagnostics_log() -> void:
+	DisplayServer.clipboard_set(EcosCrashLog.read_log())
+	EcosCrashLog.step("log copiado para a area de transferencia")
+	_show_diagnostics()
+	if _screen != null:
+		_title_label(_screen, "LOG COPIADO! Cole no WhatsApp e envie.", 22, EcosData.COLOR_GREEN, Vector2(240, 676), 900, false)
 
 # ---------------- Pausa ----------------
 
@@ -745,8 +884,8 @@ func set_pause_overlay(show: bool) -> void:
 		dim.color = Color(0, 0, 0, 0.6)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_pause_overlay.add_child(dim)
-		_title_label(_pause_overlay, "PAUSADO", 48, EcosData.COLOR_GOLD, Vector2(140, 220), 1000)
-		var resume := _make_button(_pause_overlay, "CONTINUAR", Vector2(490, 360), Vector2(300, 64))
+		_title_label(_pause_overlay, "PAUSADO", 56, EcosData.COLOR_GOLD, Vector2(140, 220), 1000)
+		var resume := _make_button(_pause_overlay, "CONTINUAR", Vector2(460, 360), Vector2(360, 72))
 		resume.pressed.connect(_resume_game)
 	elif _pause_overlay != null and is_instance_valid(_pause_overlay):
 		_pause_overlay.queue_free()
