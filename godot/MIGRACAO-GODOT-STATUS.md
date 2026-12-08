@@ -272,18 +272,54 @@ e NÃO foi apagada.**
   por 3 commits de teste do próprio Jinho (23:32–23:33, upload
   binário de teste e remoção); conferido que nenhum deles tocou nos
   arquivos desta atualização — a base de sincronização estava intacta.
+- **Push v0.2.2 feito em 2026-12-08 00:22 -03:** 12 arquivos de texto
+  (142 KB) via conector, commit
+  `23910aa4ac1ecd153e02b32030cf3dd6cf990f48` —
+  "Godot v0.2.2: retrato da selecao corrigido, proporcao normalizada,
+  ataque inimigo endurecido, visual novo (tema + fonte Kenia)":
+  `godot/scripts/{theme (novo),player,enemy,game,main,data}.gd`,
+  `godot/export_presets.cfg` (versionCode 3 / 0.2.2-demo),
+  `godot/assets/fonts/{OFL.txt,README.md,Kenia-Regular.ttf.import}` e
+  `godot/MIGRACAO-GODOT-STATUS.md`. Verificado: o commit é o head da
+  `main` (`list_commits`); o head não tinha andado desde o v0.2.1
+  (continuava em `6f9f5ee`), sem divergência. Registro de sincronização
+  atualizado (3 entradas).
 - **Falta subir (binários):** PNG/JPG/MP3/MP4/OGV/WAV e os APKs não
-  vão pelo conector. Agora são 58 arquivos antigos + 39 PNGs novos
-  das folhas/Colecionador + APK v0.2.1 (87 MB). Upload direto na
+  vão pelo conector. Agora: 58 arquivos antigos + 39 PNGs das folhas/
+  Colecionador + fonte Kenia TTF + APK v0.2.2 (83 MB). Upload direto na
   página do repositório (Add file → Upload files) ou `git push` com
   credencial. O staging local com tudo está em
   `~/workspace/goals/ecos-do-amanh-beat-em-up-demo/repo-ecos-do-amanha/`
-  (raiz: demo HTML5; `godot/`; `docs/`; `builds/` com o APK).
+  (raiz: demo HTML5; `godot/`; `docs/`; `builds/` com o APK v0.2.2;
+  `godot/assets/fonts/` com o TTF).
 - **GitHub Pages não ativado ainda:** Settings → Pages → Deploy from
   a branch → `main` → `/ (root)`. O link esperado é
   `https://jinhohc.github.io/ecos-do-amanha/` — **não verificado,
   não repassar como pronto** até confirmar com leitura real depois
   que os binários estiverem no repo.
+
+## Limitações honestas da v0.2.2 Godot
+
+- **O fechamento após 3-4 ataques inimigos NÃO foi reproduzido no
+  headless** (zero erros em ~40 ataques inimigos + 20 mortes com slot +
+  20 trocas + fase 2 do chefe). O caminho foi endurecido nos pontos
+  frágeis, mas só o teste no moto g06 confirma se sumiu. Se fechar de
+  novo, o Jinho precisa dizer: quantos ataques inimigos, qual herói,
+  se estava bloqueando/atacando na hora, e se a tela apagou de repente
+  (crash) ou voltou ao título (game over).
+- As 6 músicas das fases ainda não existem (funk procedural de reserva
+  nos slots). O Jinho gera as outras faixas depois de aprovar a abertura.
+- **Não testado em celular Android físico nem com controle arcade
+  real.** O APK v0.2.2 precisa do teste do Jinho no moto g06 (e no
+  controle via USB OTG, com a tela Teste de Controle) antes de
+  qualquer afirmação de que está pronto. Só o teste dele confirma:
+  retrato trocando nos 4 heróis, alturas iguais na fase, 10+ ataques
+  inimigos sem fechar, e o visual novo na tela do aparelho.
+- A demo de apresentação continua sendo a HTML5 até o APK ser
+  confirmado no celular.
+- Aviso benigno no log headless: "1 resources still in use at exit"
+  ao fechar o teste — é vazamento do harness de teste, não do jogo
+  em execução; zero erros de animação/script no teste de estresse.
 
 ## Limitações honestas da v0.2.1 Godot
 
